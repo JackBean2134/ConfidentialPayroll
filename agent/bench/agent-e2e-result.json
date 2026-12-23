@@ -1,0 +1,399 @@
+{
+  "startedAt": "2026-12-23T08:09:47.531Z",
+  "contract": "0xe0387af326B30204e280f8EAc35337E0878E491d",
+  "agent": "0x5345e8082E50081D023661212fA24f2142e71cAd",
+  "txs": [
+    {
+      "label": "fund executor gas 0.08 tBNB",
+      "actor": "employer",
+      "functionName": "transfer",
+      "hash": "0x65e7794d104d3a78dfee4e9b0e1ee9936f127379499bddbb21f9484ddbe9a91f",
+      "block": 150117434,
+      "gasUsed": "21000"
+    },
+    {
+      "label": "fund 9000 cUSDC",
+      "actor": "employer",
+      "functionName": "fund",
+      "hash": "0x9a25415ef2e6029cae52edea80fc0687c1eb72ec7dca0c65617203364da504be",
+      "block": 150117490,
+      "gasUsed": "696424",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00008357088",
+      "latencyMs": 2062
+    },
+    {
+      "label": "setEmployeeSalary(carol, 1000)",
+      "actor": "employer",
+      "functionName": "setEmployeeSalary",
+      "hash": "0x5687b47956fffee049a7e169edb7dd503f2cba67fe70dd0f18b5be7c22c96edd",
+      "block": 150117522,
+      "gasUsed": "388645",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000466374",
+      "latencyMs": 2868
+    },
+    {
+      "label": "setEmployeeSalary(dave, 1000000)",
+      "actor": "employer",
+      "functionName": "setEmployeeSalary",
+      "hash": "0x933a8d1499d3858f6a462aedf60651bd0c97bdd5bd393ac1242a5385b18ce0af",
+      "block": 150117539,
+      "gasUsed": "388705",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000466446",
+      "latencyMs": 2913
+    },
+    {
+      "label": "publishLastPayResult(employee)",
+      "actor": "employer",
+      "functionName": "publishLastPayResult",
+      "hash": "0xcbfc68dcbf88a29a937a6a8aa11ee5478b97be8584a4071938f3da3179f0ad76",
+      "block": 150117547,
+      "gasUsed": "81885",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000098262",
+      "latencyMs": 1850
+    },
+    {
+      "label": "publishLastPayResult(bob)",
+      "actor": "employer",
+      "functionName": "publishLastPayResult",
+      "hash": "0xba24a1a90eb545bf4ca050ca4ef8c69704a1c4551b8b17335c092b763ceb4c24",
+      "block": 150117551,
+      "gasUsed": "81885",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000098262",
+      "latencyMs": 1874
+    },
+    {
+      "label": "setPolicy(3, 15, paused=true)",
+      "actor": "employer",
+      "functionName": "setPolicy",
+      "hash": "0xbcc9ddd1cde5a8efc8d8f620de03c3f46b3d21b532d9f39910580ebaac8ce6e0",
+      "block": 150117571,
+      "gasUsed": "30099",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00000361188",
+      "latencyMs": 2288
+    },
+    {
+      "label": "setPolicy(3, 15, paused=false)",
+      "actor": "employer",
+      "functionName": "setPolicy",
+      "hash": "0x37456ab39043479bed24d097079d0749a8a8bc09f9b5c2c68646c5806454bbdd",
+      "block": 150117577,
+      "gasUsed": "30087",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00000361044",
+      "latencyMs": 1829
+    },
+    {
+      "label": "setAllowlist([employee], true)",
+      "actor": "employer",
+      "functionName": "setAllowlist",
+      "hash": "0xd51fdb3a6621a84837cd0e2f45512b0cfa131bb8a5c31b38c4c34d84f72f955f",
+      "block": 150117581,
+      "gasUsed": "47656",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00000571872",
+      "latencyMs": 2176
+    },
+    {
+      "label": "setUseAllowlist(true)",
+      "actor": "employer",
+      "functionName": "setUseAllowlist",
+      "hash": "0x3ba8faee7b9f10d13e811c07fd0832dfc4cf52083f3f50d3d7d6fa3e67ea43cc",
+      "block": 150117586,
+      "gasUsed": "28043",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00000336516",
+      "latencyMs": 1533
+    },
+    {
+      "label": "setUseAllowlist(false)",
+      "actor": "employer",
+      "functionName": "setUseAllowlist",
+      "hash": "0xb707926996ecca93ffa85b482431cbbc86fbd75ad636f59e5ccb3bb77d1c54f9",
+      "block": 150117590,
+      "gasUsed": "28031",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00000336372",
+      "latencyMs": 1822
+    },
+    {
+      "label": "auto settlement #1: executePayroll([employee])",
+      "actor": "executor",
+      "functionName": "executePayroll",
+      "hash": "0xf904dcd1ac5ccda3d077a6ac8ea18a13ee336307fed424c49b0f79d3ec9fac0c",
+      "block": 150117595,
+      "gasUsed": "572810",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000687372",
+      "latencyMs": 1872
+    },
+    {
+      "label": "publishLastPayResult(employee) after run1",
+      "actor": "employer",
+      "functionName": "publishLastPayResult",
+      "hash": "0xe1d3b597dba22e3cf10dd6bc6583956ddc620da5fe5eefb2639168282766bb2e",
+      "block": 150117626,
+      "gasUsed": "81885",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000098262",
+      "latencyMs": 2080
+    },
+    {
+      "label": "auto settlement #2: executePayroll([bob, carol])",
+      "actor": "executor",
+      "functionName": "executePayroll",
+      "hash": "0xda3b8756164a4f903498743c7bfcd450fa6e2380ac2e078bda12aa7d13e86bc3",
+      "block": 150117641,
+      "gasUsed": "845220",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0001014264",
+      "latencyMs": 2261
+    },
+    {
+      "label": "publishLastPayResult(bob)",
+      "actor": "employer",
+      "functionName": "publishLastPayResult",
+      "hash": "0xbfa19235428711b647323661d9c5c8314b2f90ba3b1c2dc0d4c1c70d8684ffd2",
+      "block": 150117679,
+      "gasUsed": "81885",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000098262",
+      "latencyMs": 2108
+    },
+    {
+      "label": "publishLastPayResult(carol)",
+      "actor": "employer",
+      "functionName": "publishLastPayResult",
+      "hash": "0x5d76379b913d5391a64bdf85963e1a4f58d1ca55c630a72f549c6bd3502df611",
+      "block": 150117683,
+      "gasUsed": "81885",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000098262",
+      "latencyMs": 1801
+    },
+    {
+      "label": "auto settlement #3: executePayroll([dave]) insufficient pool",
+      "actor": "executor",
+      "functionName": "executePayroll",
+      "hash": "0x06f7711c573d8d9dc1b16560501355f1d828df73f7ca7570afc0fd9620b43049",
+      "block": 150117706,
+      "gasUsed": "511011",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00006132132",
+      "latencyMs": 2154
+    },
+    {
+      "label": "publishLastPayResult(dave)",
+      "actor": "employer",
+      "functionName": "publishLastPayResult",
+      "hash": "0x621698eec8306037059279ac701f68011e6dfca0d1f937698868ba385e6f2506",
+      "block": 150117743,
+      "gasUsed": "81885",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000098262",
+      "latencyMs": 2713
+    },
+    {
+      "label": "auto settlement #4: executePayroll([employee, bob])",
+      "actor": "executor",
+      "functionName": "executePayroll",
+      "hash": "0xded8e4746fb5eccc16f7b5424330b6bdbb2e7779600fee84c6ca8591389bfbe6",
+      "block": 150117759,
+      "gasUsed": "889647",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00010675764",
+      "latencyMs": 2567
+    },
+    {
+      "label": "publishLastPayResult(employee) after run4",
+      "actor": "employer",
+      "functionName": "publishLastPayResult",
+      "hash": "0x7b8242678d1802c917c5f76d3bfb775421c9a770cddc1937a06e3279d2a71d67",
+      "block": 150117802,
+      "gasUsed": "81885",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000098262",
+      "latencyMs": 1276
+    },
+    {
+      "label": "publishLastPayResult(bob) after run4",
+      "actor": "employer",
+      "functionName": "publishLastPayResult",
+      "hash": "0xf36705c7b986878732b5e8ce8abf4c695e211b61354243525d219fbe7878e1fd",
+      "block": 150117805,
+      "gasUsed": "81885",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000098262",
+      "latencyMs": 2394
+    },
+    {
+      "label": "fund 3000 cUSDC",
+      "actor": "employer",
+      "functionName": "fund",
+      "hash": "0x77330b2dc4d648d7b160b1630fcf4234fcece592875f77d0b688eb86ea37e3e6",
+      "block": 150117822,
+      "gasUsed": "696436",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00008357232",
+      "latencyMs": 2927
+    },
+    {
+      "label": "auto settlement #5: executePayroll([employee]) after top-up",
+      "actor": "executor",
+      "functionName": "executePayroll",
+      "hash": "0x4a6c9a19a42dd8012c59461ded77d1d12bccdf4584e579044dc7b5a8cfa1e825",
+      "block": 150117842,
+      "gasUsed": "502369",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00006028428",
+      "latencyMs": 2562
+    },
+    {
+      "label": "publishLastPayResult(employee) after run5",
+      "actor": "employer",
+      "functionName": "publishLastPayResult",
+      "hash": "0x75695bd4f224c0a69e3f2035bcd34e505fda2d2dcf6fd8b721fd6588fd25c670",
+      "block": 150117880,
+      "gasUsed": "81885",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000098262",
+      "latencyMs": 2397
+    },
+    {
+      "label": "employee claim 9000 cUSDC",
+      "actor": "employee",
+      "functionName": "claim",
+      "hash": "0x973eecd05acaf966b2da3035eec70886a576ebe7f09a6aa5424812b9bfcc0dec",
+      "block": 150117893,
+      "gasUsed": "507949",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00006095388",
+      "latencyMs": 2118
+    },
+    {
+      "label": "recordAuditReport #0",
+      "actor": "executor",
+      "functionName": "recordAuditReport",
+      "hash": "0x9e9f5a2ed3ad0ea6eb9e7e137edaac00e755873374592d785d7236910be2b3ff",
+      "block": 150117930,
+      "gasUsed": "140935",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000169122",
+      "latencyMs": 2020
+    }
+  ],
+  "settlements": [
+    {
+      "id": 0,
+      "txHash": "0xf904dcd1ac5ccda3d077a6ac8ea18a13ee336307fed424c49b0f79d3ec9fac0c",
+      "block": 150117595,
+      "employeeCount": 1,
+      "memo": "NL: run December payroll for employee",
+      "gasUsed": "572810",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0000687372",
+      "latencyMs": 1872
+    },
+    {
+      "id": 1,
+      "txHash": "0xda3b8756164a4f903498743c7bfcd450fa6e2380ac2e078bda12aa7d13e86bc3",
+      "block": 150117641,
+      "employeeCount": 2,
+      "memo": "NL: pay bob and carol",
+      "gasUsed": "845220",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.0001014264",
+      "latencyMs": 2261
+    },
+    {
+      "id": 2,
+      "txHash": "0x06f7711c573d8d9dc1b16560501355f1d828df73f7ca7570afc0fd9620b43049",
+      "block": 150117706,
+      "employeeCount": 1,
+      "memo": "NL: pay dave",
+      "gasUsed": "511011",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00006132132",
+      "latencyMs": 2154
+    },
+    {
+      "id": 3,
+      "txHash": "0xded8e4746fb5eccc16f7b5424330b6bdbb2e7779600fee84c6ca8591389bfbe6",
+      "block": 150117759,
+      "employeeCount": 2,
+      "memo": "NL: batch run — employee and bob",
+      "gasUsed": "889647",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00010675764",
+      "latencyMs": 2567
+    },
+    {
+      "id": 4,
+      "txHash": "0x4a6c9a19a42dd8012c59461ded77d1d12bccdf4584e579044dc7b5a8cfa1e825",
+      "block": 150117842,
+      "employeeCount": 1,
+      "memo": "NL: retry run after top-up",
+      "gasUsed": "502369",
+      "gasPriceWei": "120000000",
+      "costTbnb": "0.00006028428",
+      "latencyMs": 2562
+    }
+  ],
+  "policyChecks": [
+    {
+      "label": "非授权地址调用 executePayroll",
+      "expected": "NotExecutor",
+      "ok": true
+    },
+    {
+      "label": "批量 4 > maxBatch 3",
+      "expected": "BatchTooLarge",
+      "ok": true
+    },
+    {
+      "label": "空批量",
+      "expected": "EmptyBatch",
+      "ok": true
+    },
+    {
+      "label": "策略暂停时 executePayroll",
+      "expected": "AgentPaused",
+      "ok": true
+    },
+    {
+      "label": "白名单模式：carol 不在白名单",
+      "expected": "EmployeeNotAllowed",
+      "ok": true
+    },
+    {
+      "label": "冷却期内再次 executePayroll",
+      "expected": "CooldownActive",
+      "ok": true
+    },
+    {
+      "label": "重复锚定同一报告哈希",
+      "expected": "AlreadyRecorded",
+      "ok": true
+    }
+  ],
+  "asserts": 70,
+  "auditReport": {
+    "hash": "0x1a50383bd86d1df39e3651622bbaf14fa57cf7c66f95b586878c7cd9f8cd091f",
+    "uri": "agent://report/agent-e2e-001",
+    "txHash": "0x9e9f5a2ed3ad0ea6eb9e7e137edaac00e755873374592d785d7236910be2b3ff"
+  },
+  "finishedAt": "2026-12-23T08:13:47.035Z",
+  "solution": {
+    "contract": "0xe0387af326B30204e280f8EAc35337E0878E491d",
+    "agent": "0x5345e8082E50081D023661212fA24f2142e71cAd",
+    "executor": "0x53F036C270BeaD1A95A0abdFE352963Af6E1A8C6",
+    "employee": "0xeddab3AfB159F7dCFC8eCAa949Aa8E5784CD5d44",
+    "carol": "0xB50E0D0f894dB6B20c535E745D49B3e377966930",
+    "dave": "0x70e3b2BE44490AD489467047f06FE9eF77090517"
+  }
+}

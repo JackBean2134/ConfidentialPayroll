@@ -13,6 +13,8 @@ interface IACLView {
 }
 
 contract ConfidentialPayrollTest is TestFhevm {
+    event AgentUpdated(address indexed agent, bool allowed);
+
     ConfidentialPayroll internal payroll;
     MockConfidentialToken internal token;
 
@@ -342,7 +344,8 @@ contract ConfidentialPayrollTest is TestFhevm {
         address[] memory list = new address[](1);
         list[0] = alice;
         vm.prank(alice);
-        vm.expectRevert(ConfidentialPayroll.NotEmployer.selector);
+        // v1.2: batch payroll is callable by the employer or a registered AI agent contract only
+        vm.expectRevert(ConfidentialPayroll.NotEmployerOrAgent.selector);
         payroll.paySalaryBatch(list);
     }
 
@@ -465,5 +468,143 @@ contract ConfidentialPayrollTest is TestFhevm {
         _setSalary(bob, 2000);
         _pay(bob);
         assertFalse(payroll.isLastPayResultPublic(bob));
+    }
+
+    // ---------- v1.2: AI agent role ----------
+
+    function test_setAgent_onlyEmployer() public {
+        address agent = makeAddr("agent");
+        vm.prank(alice);
+        vm.expectRevert(ConfidentialPayroll.NotEmployer.selector);
+        payroll.setAgent(agent, true);
+
+        vm.prank(boss);
+        payroll.setAgent(agent, true);
+        assertTrue(payroll.isAgent(agent));
+
+        vm.prank(boss);
+        payroll.setAgent(agent, false);
+        assertFalse(payroll.isAgent(agent));
+    }
+
+    function test_setAgent_rejectsZeroAddress() public {
+        vm.prank(boss);
+        vm.expectRevert(ConfidentialPayroll.ZeroAddress.selector);
+        payroll.setAgent(address(0), true);
+    }
+
+    function test_setAgent_emitsEvent() public {
+        address agent = makeAddr("agent");
+        vm.expectEmit(true, false, false, true, address(payroll));
+        emit AgentUpdated(agent, true);
+        vm.prank(boss);
+        payroll.setAgent(agent, true);
+    }
+
+    function test_agentCanPaySalaryBatch() public {
+        address agent = makeAddr("agent");
+        vm.prank(boss);
+        payroll.setAgent(agent, true);
+
+        _fund(10000);
+        _setSalary(alice, 3000);
+        _setSalary(bob, 2000);
+
+        address[] memory who = new address[](2);
+        who[0] = alice;
+        who[1] = bob;
+
+        vm.prank(agent);
+        payroll.paySalaryBatch(who);
+
+        assertEq(decrypt(payroll.pool(), address(payroll), "boss"), 5000);
+        assertEq(decrypt(payroll.claimableOf(alice), address(payroll), aliceKey), 3000);
+        assertEq(decrypt(payroll.claimableOf(bob), address(payroll), bobKey), 2000);
+    }
+
+    function test_agentCannotCallEmployerOnlyFunctions() public {
+        address agent = makeAddr("agent");
+        vm.prank(boss);
+        payroll.setAgent(agent, true);
+
+        _fund(10000);
+        _setSalary(alice, 3000);
+
+        // single paySalary stays employer-only
+        vm.prank(agent);
+        vm.expectRevert(ConfidentialPayroll.NotEmployer.selector);
+        payroll.paySalary(alice);
+
+        // funding stays employer-only
+        (externalEuint64 enc, bytes memory proof) = encryptUint64(1000, address(payroll), boss);
+        vm.prank(agent);
+        vm.expectRevert(ConfidentialPayroll.NotEmployer.selector);
+        payroll.fund(enc, proof);
+
+        // salary management stays employer-only
+        (externalEuint64 enc2, bytes memory proof2) = encryptUint64(9999, address(payroll), boss);
+        vm.prank(agent);
+        vm.expectRevert(ConfidentialPayroll.NotEmployer.selector);
+        payroll.setEmployeeSalary(bob, enc2, proof2);
+
+        // auditor management stays employer-only
+        vm.prank(agent);
+        vm.expectRevert(ConfidentialPayroll.NotEmployer.selector);
+        payroll.setAuditor(agent);
+    }
+
+    function test_unregisteredAgentCannotPayBatch() public {
+        _fund(10000);
+        _setSalary(alice, 3000);
+        address[] memory who = new address[](1);
+        who[0] = alice;
+
+        vm.prank(alice);
+        vm.expectRevert(ConfidentialPayroll.NotEmployerOrAgent.selector);
+        payroll.paySalaryBatch(who);
+
+        // revoked agent loses access
+        address agent = makeAddr("agent");
+        vm.prank(boss);
+        payroll.setAgent(agent, true);
+        vm.prank(boss);
+        payroll.setAgent(agent, false);
+        vm.prank(agent);
+        vm.expectRevert(ConfidentialPayroll.NotEmployerOrAgent.selector);
+        payroll.paySalaryBatch(who);
+    }
+
+    function test_agentBatchPay_emptyAndTooLargeStillGuarded() public {
+        address agent = makeAddr("agent");
+        vm.prank(boss);
+        payroll.setAgent(agent, true);
+
+        address[] memory empty = new address[](0);
+        vm.prank(agent);
+        vm.expectRevert(ConfidentialPayroll.EmptyBatch.selector);
+        payroll.paySalaryBatch(empty);
+
+        address[] memory tooMany = new address[](11);
+        for (uint256 i = 0; i < 11; ++i) tooMany[i] = makeAddr(string(abi.encodePacked("e", i)));
+        vm.prank(agent);
+        vm.expectRevert(ConfidentialPayroll.BatchTooLarge.selector);
+        payroll.paySalaryBatch(tooMany);
+    }
+
+    function test_employeesListGetters() public {
+        assertEq(payroll.employeesCount(), 0);
+        _setSalary(alice, 3000);
+        _setSalary(bob, 2000);
+        // updating a salary does not duplicate the employee entry
+        _setSalary(alice, 3500);
+
+        assertEq(payroll.employeesCount(), 2);
+        assertEq(payroll.employeeAt(0), alice);
+        assertEq(payroll.employeeAt(1), bob);
+
+        address[] memory list = payroll.employees();
+        assertEq(list.length, 2);
+        assertEq(list[0], alice);
+        assertEq(list[1], bob);
     }
 }

@@ -1,8 +1,12 @@
 import { parseAbi } from "viem";
 
-/** 已部署在 BSC 测试网（chainId 97）的 ConfidentialPayroll v1.1 地址（真实 ERC-7984 cUSDCMock 结算） */
+/** 已部署在 BSC 测试网（chainId 97）的 ConfidentialPayroll v1.2 地址（真实 ERC-7984 cUSDCMock 结算） */
 export const CONTRACT_ADDRESS = (process.env.NEXT_PUBLIC_CONTRACT_ADDRESS ??
-  "0xFE951C7f57f16425981be6E72872215ef5c50ca9") as `0x${string}`;
+  "0xe0387af326B30204e280f8EAc35337E0878E491d") as `0x${string}`;
+
+/** PayrollAgent v1：AI Agent 策略网关 + 结算登记（executor 0x53F0…A8C6 经它触发自动发薪 / 锚定审计报告） */
+export const AGENT_ADDRESS = (process.env.NEXT_PUBLIC_AGENT_ADDRESS ??
+  "0x5345e8082E50081D023661212fA24f2142e71cAd") as `0x${string}`;
 
 /** Zama 官方 BSC Testnet cUSDCMock（ERC-7984 机密 USDC 包装器） */
 export const CUSDCMOCK_ADDRESS = (process.env.NEXT_PUBLIC_CUSDCMOCK_ADDRESS ??
@@ -30,7 +34,7 @@ export function isZeroHandle(h: string): boolean {
   return h.toLowerCase() === ZERO_HANDLE;
 }
 
-/** ConfidentialPayroll v1.1 最小 ABI（euint64 / ebool 在 ABI 里都是 bytes32） */
+/** ConfidentialPayroll v1.2 最小 ABI（euint64 / ebool 在 ABI 里都是 bytes32） */
 export const CONTRACT_ABI = parseAbi([
   // ---- 写 ----
   "function fund(bytes32 encAmount, bytes proof)",
@@ -42,12 +46,15 @@ export const CONTRACT_ABI = parseAbi([
   "function discloseTo(address to)",
   "function disclosePoolToAuditor()",
   "function publishLastPayResult(address employee)",
+  "function setAgent(address agent, bool allowed)",
   // ---- 读 ----
   "function employer() view returns (address)",
   "function auditor() view returns (address)",
   "function token() view returns (address)",
   "function employeesCount() view returns (uint256)",
+  "function employees() view returns (address[] memory)",
   "function isEmployee(address) view returns (bool)",
+  "function isAgent(address) view returns (bool)",
   "function salaryOf(address employee) view returns (bytes32)",
   "function claimableOf(address employee) view returns (bytes32)",
   "function withdrawnOf(address employee) view returns (bytes32)",
@@ -57,6 +64,7 @@ export const CONTRACT_ABI = parseAbi([
   "function isLastPayResultPublic(address employee) view returns (bool)",
   // ---- 自定义错误 ----
   "error NotEmployer()",
+  "error NotEmployerOrAgent()",
   "error NotEmployee()",
   "error ZeroAddress()",
   "error NoAuditor()",
@@ -66,6 +74,49 @@ export const CONTRACT_ABI = parseAbi([
   "error EmptyBatch()",
   "error BatchTooLarge()",
   "error NoPayrollRecord()",
+]);
+
+/** PayrollAgent v1 最小 ABI（策略网关 + 结算登记 + 审计报告锚定 + 公开合规标志） */
+export const AGENT_ABI = parseAbi([
+  // ---- 写（executor / owner） ----
+  "function executePayroll(address[] employees, string memo) returns (uint256 settlementId)",
+  "function recordAuditReport(bytes32 reportHash, string uri) returns (uint256 reportId)",
+  // ---- 写（owner = 雇主） ----
+  "function setExecutor(address newExecutor)",
+  "function setPolicy(uint16 newMaxBatch, uint32 newCooldown, bool newPaused)",
+  "function setAllowlist(address[] accounts, bool allowed)",
+  "function setUseAllowlist(bool enabled)",
+  // ---- 读 ----
+  "function payroll() view returns (address)",
+  "function owner() view returns (address)",
+  "function executor() view returns (address)",
+  "function paused() view returns (bool)",
+  "function maxBatch() view returns (uint16)",
+  "function cooldown() view returns (uint32)",
+  "function useAllowlist() view returns (bool)",
+  "function isAllowed(address account) view returns (bool)",
+  "function lastRunAt() view returns (uint64)",
+  "function settlementCount() view returns (uint256)",
+  "function reportCount() view returns (uint256)",
+  "function lastPaidAt(address employee) view returns (uint64)",
+  "function nextAvailableAt() view returns (uint256)",
+  "function canRun(uint256 batchSize) view returns (bool ok, bytes4 reason)",
+  "function complianceFlags(address[] employees) view returns (bool[] memory)",
+  "function settlement(uint256 id) view returns ((address executor, uint64 timestamp, uint16 employeeCount, bytes32 memoHash, string memo))",
+  "function report(uint256 id) view returns ((address publisher, uint64 timestamp, bytes32 reportHash, string uri))",
+  // ---- 自定义错误 ----
+  "error NotOwner()",
+  "error NotExecutor()",
+  "error AgentPaused()",
+  "error EmptyBatch()",
+  "error BatchTooLarge()",
+  "error CooldownActive(uint256 availableAt)",
+  "error EmployeeNotAllowed(address employee)",
+  "error InvalidBatchSize()",
+  "error InvalidCooldown()",
+  "error AlreadyRecorded()",
+  "error EmptyReportHash()",
+  "error EmptyArray()",
 ]);
 
 /** ERC-7984 cUSDCMock 用到的接口 */

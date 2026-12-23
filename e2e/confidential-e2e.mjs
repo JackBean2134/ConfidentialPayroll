@@ -167,10 +167,22 @@ async function decryptHandle(actor, handle, label, contractAddress = CONTRACT) {
     console.log(`  🔓 ${actor.name} 解密 ${label} = (未初始化句柄 0x0，视为无余额/未产生)`);
     return 0n;
   }
-  const out = await actor.sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress }]);
-  const v = out[handle];
-  console.log(`  🔓 ${actor.name} 解密 ${label} = ${String(v)}`);
-  return v;
+  // relayer 的 ACL 校验依赖网关对新句柄的同步，刚上链的句柄偶尔会瞬时失败：重试 4 次
+  let lastErr;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const out = await actor.sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress }]);
+      const v = out[handle];
+      console.log(`  🔓 ${actor.name} 解密 ${label} = ${String(v)}`);
+      return v;
+    } catch (e) {
+      lastErr = e;
+      const msg = String(e?.shortMessage ?? e?.message ?? e).replace(/\s+/g, " ").slice(0, 110);
+      console.log(`  ⏳ ${actor.name} 解密 ${label} 第 ${attempt} 次失败（重试中）: ${msg}`);
+      await new Promise((r) => setTimeout(r, 4000));
+    }
+  }
+  throw lastErr;
 }
 async function decryptU64(actor, handle, label, contractAddress = CONTRACT) {
   const v = await decryptHandle(actor, handle, label, contractAddress);

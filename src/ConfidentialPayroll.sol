@@ -5,7 +5,7 @@ import {FHE, ebool, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol"
 import {ZamaBscConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 import {IConfidentialToken} from "./IConfidentialToken.sol";
 
-/// @title ConfidentialPayroll (v1.1)
+/// @title ConfidentialPayroll (v1.2)
 /// @notice Confidential payroll settled in a real ERC-7984 confidential token (cUSDCMock on BSC testnet).
 ///
 ///         Accounting model (custodial escrow):
@@ -24,10 +24,17 @@ import {IConfidentialToken} from "./IConfidentialToken.sol";
 ///           4) optional compliance flag: employer may `publishLastPayResult(employee)` to make the
 ///              encrypted success flag publicly decryptable (auditor-less verification);
 ///           5) `tokenBalance()` exposes the contract's real cUSDCMock balance handle (employer-decryptable).
+///
+///         v1.2 changes vs v1.1 (AI agent layer):
+///           6) `isAgent` + `setAgent(agent, allowed)`: registered agent contracts (e.g. PayrollAgent) may call
+///              `paySalaryBatch` only — funding, salary management, disclosure and auditor stay employer-only;
+///           7) `employees()` / `employeeAt(i)` read helpers so agents and UIs can enumerate employees.
 contract ConfidentialPayroll is ZamaBscConfig {
     address public immutable employer;
     address public immutable token; // ERC-7984 confidential token (cUSDCMock)
     address public auditor;
+
+    mapping(address => bool) public isAgent; // agent contracts allowed to trigger paySalaryBatch
 
     address[] private _employees;
     mapping(address => bool) public isEmployee;
@@ -49,8 +56,10 @@ contract ConfidentialPayroll is ZamaBscConfig {
     event PoolDisclosed(address indexed auditor);
     event Disclosed(address indexed employee, address indexed to);
     event LastPayResultPublished(address indexed employee);
+    event AgentUpdated(address indexed agent, bool allowed);
 
     error NotEmployer();
+    error NotEmployerOrAgent();
     error NotEmployee();
     error ZeroAddress();
     error NoAuditor();
@@ -66,6 +75,11 @@ contract ConfidentialPayroll is ZamaBscConfig {
         _;
     }
 
+    modifier onlyEmployerOrAgent() {
+        if (msg.sender != employer && !isAgent[msg.sender]) revert NotEmployerOrAgent();
+        _;
+    }
+
     constructor(address token_) {
         if (token_ == address(0)) revert ZeroAddress();
         employer = msg.sender;
@@ -76,7 +90,26 @@ contract ConfidentialPayroll is ZamaBscConfig {
         return _employees.length;
     }
 
+    /// @notice Full employee list (used by agents/UIs to enumerate payroll participants).
+    function employees() external view returns (address[] memory) {
+        return _employees;
+    }
+
+    /// @notice Employee at index `index` (0-based, in registration order).
+    function employeeAt(uint256 index) external view returns (address) {
+        return _employees[index];
+    }
+
     // ---------- roles ----------
+
+    /// @notice Grant / revoke an AI agent contract the right to trigger `paySalaryBatch`.
+    /// @dev    Agents can only run batch payroll; funding, salaries, disclosure and auditor management
+    ///         remain employer-only, and agents can never move funds to arbitrary recipients.
+    function setAgent(address agent, bool allowed) external onlyEmployer {
+        if (agent == address(0)) revert ZeroAddress();
+        isAgent[agent] = allowed;
+        emit AgentUpdated(agent, allowed);
+    }
 
     /// @notice Designate / replace the compliance auditor (role only; grants no decryption right by itself).
     function setAuditor(address newAuditor) external onlyEmployer {
@@ -139,7 +172,8 @@ contract ConfidentialPayroll is ZamaBscConfig {
     }
 
     /// @notice Pay several employees in one transaction (each one runs the same logic as paySalary).
-    function paySalaryBatch(address[] calldata employees_) external onlyEmployer {
+    /// @dev    Callable by the employer or by a registered AI agent contract (`setAgent`).
+    function paySalaryBatch(address[] calldata employees_) external onlyEmployerOrAgent {
         uint256 len = employees_.length;
         if (len == 0) revert EmptyBatch();
         if (len > MAX_BATCH_SIZE) revert BatchTooLarge();

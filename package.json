@@ -10,6 +10,10 @@
     "viem": "^2.58.15"
   },
   "scripts": {
-    "e2e": "NODE_USE_ENV_PROXY=1 node e2e/confidential-e2e.mjs"
+    "e2e": "NODE_USE_ENV_PROXY=1 node e2e/confidential-e2e.mjs",
+    "test:agent": "node --test agent/test/*.test.mjs",
+    "agent": "node agent/run-agent.mjs",
+    "bench:agent": "node agent/bench/bench.mjs",
+    "e2e:agent": "NODE_USE_ENV_PROXY=1 node e2e/agent-e2e.mjs"
   }
 }

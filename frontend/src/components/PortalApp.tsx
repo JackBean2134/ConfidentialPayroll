@@ -6,6 +6,7 @@ import type { Hex } from "viem";
 import { createPublicClient, http, toHex } from "viem";
 import { bscTestnet } from "viem/chains";
 import {
+  AGENT_ADDRESS,
   CHAIN_ID,
   CONTRACT_ABI,
   CONTRACT_ADDRESS,
@@ -22,6 +23,7 @@ import WalletBar from "@/components/WalletBar";
 import EmployerPanel, { type ChainInfo } from "@/components/EmployerPanel";
 import EmployeePanel from "@/components/EmployeePanel";
 import AuditorPanel from "@/components/AuditorPanel";
+import AgentPanel from "@/components/AgentPanel";
 import ActivityLog, { type LogItem } from "@/components/ActivityLog";
 
 const readClient = createPublicClient({ chain: bscTestnet, transport: http(RPC_URL) });
@@ -66,20 +68,20 @@ const PORTALS: {
     icon: "🏢",
     zh: "雇主后台",
     en: "Employer console",
-    descZh: "财务 / HR 用：加密充值资金池、加密设置员工月薪、在密文上发薪、管理审计员。",
-    descEn: "For finance / HR: fund the encrypted pool, set encrypted salaries, run payroll on ciphertext, and manage the auditor.",
-    pointsZh: ["加密充值 fund", "加密设薪 setEmployeeSalary", "密文发薪 paySalary", "设置审计员并披露资金池"],
-    pointsEn: ["Encrypted fund", "Encrypted setEmployeeSalary", "Pay on ciphertext (paySalary)", "Set auditor & disclose pool"],
+    descZh: "财务 / HR 用：加密充值资金池、加密设置员工月薪、在密文上发薪、管理审计员；顶部还有 AI Agent 面板，用一句自然语言触发批量发薪 / 合规扫描 / 审计报告。",
+    descEn: "For finance / HR: fund the encrypted pool, set encrypted salaries, run payroll on ciphertext, and manage the auditor — plus an AI Agent panel that turns one natural-language sentence into batch payroll, compliance scans or an audit report.",
+    pointsZh: ["🤖 AI Agent：自然语言发薪 / 合规扫描 / 审计报告", "加密充值 fund · 加密设薪 setEmployeeSalary", "密文发薪 paySalary（Agent 经 PayrollAgent 自动结算）", "设置审计员并披露资金池"],
+    pointsEn: ["🤖 AI Agent: NL payroll / compliance scan / audit report", "Encrypted fund · setEmployeeSalary", "Pay on ciphertext (Agent settles via PayrollAgent)", "Set auditor & disclose pool"],
   },
   {
     key: "employee",
     icon: "👷",
     zh: "员工门户",
     en: "Employee portal",
-    descZh: "员工用：解密查看自己的加密工资、领取待领薪资、把当前薪资快照选择性披露给审计员或放贷方。",
-    descEn: "For employees: decrypt your encrypted payroll, claim what you're owed, and selectively disclose a snapshot to an auditor or lender.",
-    pointsZh: ["解密我的月薪 / 待领 / 已领", "领取 claim()", "选择性披露 discloseTo()"],
-    pointsEn: ["Decrypt my salary / claimable / withdrawn", "Claim (claim())", "Selective disclosure (discloseTo())"],
+    descZh: "员工用：解密查看自己的加密工资、领取待领薪资、把当前薪资快照选择性披露给审计员或放贷方；也可以用自然语言问 AI Agent「我的月薪是多少 / 我待领多少钱」。",
+    descEn: "For employees: decrypt your encrypted payroll, claim what you're owed, selectively disclose a snapshot to an auditor or lender — and ask the AI Agent in natural language (\"What is my monthly salary?\", \"How much can I claim?\").",
+    pointsZh: ["🤖 AI Agent：自然语言查询密文薪资", "解密我的月薪 / 待领 / 已领", "领取 claim()", "选择性披露 discloseTo()"],
+    pointsEn: ["🤖 AI Agent: query encrypted payroll in NL", "Decrypt my salary / claimable / withdrawn", "Claim (claim())", "Selective disclosure (discloseTo())"],
   },
   {
     key: "auditor",
@@ -96,25 +98,29 @@ const PORTALS: {
 const GUIDE: Record<Exclude<PortalMode, "landing">, { zh: string[]; en: string[] }> = {
   employer: {
     zh: [
-      "加密充值 10000 → 可解密查看池子余额",
-      "设置员工加密月薪 3000",
-      "发薪 paySalary → 解密看是否成功",
+      "🤖 AI Agent：点「查看公开合规标志」→ 看每位员工的 public decrypt 发薪结果",
+      "🤖 AI Agent：点「生成审计报告」→ 得到自然语言报告 → 「把报告哈希锚定上链」",
+      "🤖 AI Agent：点「为所有员工发工资」（或输入「pay 0x员工地址」）→ 钱包确认 → 自动结算 tx",
+      "加密充值 fund · 加密设薪 setEmployeeSalary · 发薪 paySalary",
       "设置审计员 → 把资金池披露给审计员",
     ],
     en: [
-      "Encrypted fund 10000 → decrypt to check the pool balance",
-      "Set encrypted salary 3000 for the employee",
-      "Pay salary → decrypt whether it succeeded",
+      "🤖 AI Agent: click \"Check compliance flags\" → public-decrypt each employee's last-pay result",
+      "🤖 AI Agent: click \"Generate audit report\" → natural-language report → \"Anchor report hash on-chain\"",
+      "🤖 AI Agent: click \"Run payroll for all employees\" (or type \"pay 0x…\") → confirm in wallet → settlement tx",
+      "Encrypted fund · setEmployeeSalary · paySalary",
       "Set auditor → disclose pool to the auditor",
     ],
   },
   employee: {
     zh: [
+      "🤖 AI Agent：点「我的月薪是多少」/「我待领多少钱」→ 用你的钱包解密并直接作答",
       "解密查看自己的月薪 / 待领 / 已领",
       "「把当前薪资快照披露给对方」",
       "领取 claim → 看本次领取与已领累计",
     ],
     en: [
+      "🤖 AI Agent: click \"What is my monthly salary?\" / \"How much can I claim?\" → decrypted with your wallet and answered",
       "Decrypt my salary / claimable / withdrawn",
       "Disclose the current payroll snapshot to the auditor",
       "Claim → see this claim and the cumulative total",
@@ -425,6 +431,10 @@ function PortalContent({ mode }: { mode: PortalMode }) {
       ConfidentialPayroll · Zama FHEVM BSC Testnet ·{" "}
       <a href={`${EXPLORER_URL}/address/${CONTRACT_ADDRESS}`} target="_blank" rel="noreferrer">
         <code>{CONTRACT_ADDRESS}</code>
+      </a>{" "}
+      · AI Agent{" "}
+      <a href={`${EXPLORER_URL}/address/${AGENT_ADDRESS}`} target="_blank" rel="noreferrer">
+        <code>{AGENT_ADDRESS}</code>
       </a>
     </footer>
   );
@@ -450,8 +460,8 @@ function PortalContent({ mode }: { mode: PortalMode }) {
             <p className="lede">
               {pick(
                 lang,
-                "工资、资金池、待领余额、已领累计全部以 euint64 加密存储；发薪时的「池子够不够」用 FHE.ge + FHE.select 在密文上完成；员工可用 discloseTo 把当前句柄快照选择性披露给审计员或放贷方。",
-                "Salaries, the funding pool, claimable balances and cumulative withdrawals are all stored as encrypted euint64 values. Whether the pool covers a salary is evaluated on ciphertext with FHE.ge + FHE.select; employees can selectively disclose a snapshot of the handles to an auditor or lender via discloseTo."
+                "工资、资金池、待领余额、已领累计全部以 euint64 加密存储；发薪时的「池子够不够」用 FHE.ge + FHE.select 在密文上完成；员工可用 discloseTo 把当前句柄快照选择性披露给审计员或放贷方。其上叠加 AI Agent 层（PayrollAgent）：自然语言 → 自动读取公开合规标志、触发批量发薪、生成自然语言审计报告并把报告哈希锚定上链。",
+                "Salaries, the funding pool, claimable balances and cumulative withdrawals are all stored as encrypted euint64 values. Whether the pool covers a salary is evaluated on ciphertext with FHE.ge + FHE.select; employees can selectively disclose a snapshot of the handles to an auditor or lender via discloseTo. On top sits an AI Agent layer (PayrollAgent): natural language → read public compliance flags, trigger batch payroll, generate a natural-language audit report and anchor its hash on-chain."
               )}
             </p>
 
@@ -476,6 +486,14 @@ function PortalContent({ mode }: { mode: PortalMode }) {
                       ? pick(lang, "未设置", "not set")
                       : shortAddr(info.auditor)
                     : "…"}
+                </div>
+              </div>
+              <div className="stat">
+                <div className="k">{pick(lang, "AI Agent · PayrollAgent", "AI Agent · PayrollAgent")}</div>
+                <div className="v">
+                  <a href={`${EXPLORER_URL}/address/${AGENT_ADDRESS}`} target="_blank" rel="noreferrer" title={AGENT_ADDRESS}>
+                    {shortAddr(AGENT_ADDRESS, 8, 6)} ↗
+                  </a>
                 </div>
               </div>
               <div className="stat">
@@ -761,19 +779,29 @@ function PortalContent({ mode }: { mode: PortalMode }) {
                   : (
                     <>
                       {mode === "employer" && (
-                        <section className="card panel">
-                          <EmployerPanel
-                            ctx={ctx}
-                            account={wallet.account}
-                            isOwner={role === "employer"}
-                            info={info}
-                            log={log}
-                            onChainChanged={loadInfo}
-                          />
-                        </section>
+                        <>
+                          <section className="card panel">
+                            <AgentPanel ctx={ctx} account={wallet.account} role="employer" log={log} onChainChanged={loadInfo} />
+                          </section>
+                          <section className="card panel">
+                            <EmployerPanel
+                              ctx={ctx}
+                              account={wallet.account}
+                              isOwner={role === "employer"}
+                              info={info}
+                              log={log}
+                              onChainChanged={loadInfo}
+                            />
+                          </section>
+                        </>
                       )}
                       {mode === "employee" && (
-                        <EmployeePanel ctx={ctx} account={wallet.account} log={log} onChainChanged={loadInfo} />
+                        <>
+                          <section className="card panel">
+                            <AgentPanel ctx={ctx} account={wallet.account} role="employee" log={log} onChainChanged={loadInfo} />
+                          </section>
+                          <EmployeePanel ctx={ctx} account={wallet.account} log={log} onChainChanged={loadInfo} />
+                        </>
                       )}
                       {mode === "auditor" && (
                         <AuditorPanel ctx={ctx} account={wallet.account} isAuditor={role === "auditor"} log={log} />

@@ -1,0 +1,145 @@
+{
+  "generatedAt": "2026-12-23T08:21:35.457Z",
+  "node": "v22.24.0",
+  "platform": "linux",
+  "intentParse": {
+    "n": 2000,
+    "avgMs": 0.0057,
+    "p50Ms": 0.0036,
+    "p95Ms": 0.0077,
+    "maxMs": 0.9484
+  },
+  "auditReport": {
+    "n": 500,
+    "avgMs": 0.0355,
+    "p50Ms": 0.0257,
+    "p95Ms": 0.0702,
+    "maxMs": 0.8208
+  },
+  "onchain": {
+    "rpcReadEmployees": {
+      "n": 5,
+      "avgMs": 402.8464,
+      "p50Ms": 306.7524,
+      "p95Ms": 572.083,
+      "maxMs": 572.083
+    },
+    "complianceScan": {
+      "n": 3,
+      "avgMs": 6913.031,
+      "p50Ms": 2521.0181,
+      "p95Ms": 16319.507,
+      "maxMs": 16319.507
+    },
+    "complianceScanned": [
+      {
+        "address": "0xeddab3AfB159F7dCFC8eCAa949Aa8E5784CD5d44",
+        "published": true,
+        "lastPaySuccess": true
+      },
+      {
+        "address": "0xb880DC379ae505522659c37c99aA25D994633808",
+        "published": true,
+        "lastPaySuccess": true
+      },
+      {
+        "address": "0xB50E0D0f894dB6B20c535E745D49B3e377966930",
+        "published": true,
+        "lastPaySuccess": true
+      },
+      {
+        "address": "0x70e3b2BE44490AD489467047f06FE9eF77090517",
+        "published": true,
+        "lastPaySuccess": false
+      }
+    ],
+    "treasuryDecrypt": {
+      "n": 3,
+      "avgMs": 3887.6448,
+      "p50Ms": 949.9304,
+      "p95Ms": 9785.9553,
+      "maxMs": 9785.9553
+    },
+    "treasury": {
+      "pool": "2000000000",
+      "custody": "8000000000"
+    },
+    "nlPlan": {
+      "n": 20,
+      "avgMs": 0.0143,
+      "p50Ms": 0.0033,
+      "p95Ms": 0.1971,
+      "maxMs": 0.1971
+    }
+  },
+  "settlements": {
+    "count": 5,
+    "e2eLatencyMs": {
+      "n": 5,
+      "avgMs": 2283.2,
+      "p50Ms": 2261,
+      "p95Ms": 2567,
+      "maxMs": 2567
+    },
+    "gasUsed": {
+      "n": 5,
+      "avgMs": 664211.4,
+      "p50Ms": 572810,
+      "p95Ms": 889647,
+      "maxMs": 889647
+    },
+    "totalCostTbnb": 0.00039852684,
+    "rows": [
+      {
+        "id": 0,
+        "txHash": "0xf904dcd1ac5ccda3d077a6ac8ea18a13ee336307fed424c49b0f79d3ec9fac0c",
+        "block": 150117595,
+        "employeeCount": 1,
+        "memo": "NL: run December payroll for employee",
+        "latencyMs": 1872,
+        "gasUsed": "572810",
+        "costTbnb": "0.0000687372"
+      },
+      {
+        "id": 1,
+        "txHash": "0xda3b8756164a4f903498743c7bfcd450fa6e2380ac2e078bda12aa7d13e86bc3",
+        "block": 150117641,
+        "employeeCount": 2,
+        "memo": "NL: pay bob and carol",
+        "latencyMs": 2261,
+        "gasUsed": "845220",
+        "costTbnb": "0.0001014264"
+      },
+      {
+        "id": 2,
+        "txHash": "0x06f7711c573d8d9dc1b16560501355f1d828df73f7ca7570afc0fd9620b43049",
+        "block": 150117706,
+        "employeeCount": 1,
+        "memo": "NL: pay dave",
+        "latencyMs": 2154,
+        "gasUsed": "511011",
+        "costTbnb": "0.00006132132"
+      },
+      {
+        "id": 3,
+        "txHash": "0xded8e4746fb5eccc16f7b5424330b6bdbb2e7779600fee84c6ca8591389bfbe6",
+        "block": 150117759,
+        "employeeCount": 2,
+        "memo": "NL: batch run — employee and bob",
+        "latencyMs": 2567,
+        "gasUsed": "889647",
+        "costTbnb": "0.00010675764"
+      },
+      {
+        "id": 4,
+        "txHash": "0x4a6c9a19a42dd8012c59461ded77d1d12bccdf4584e579044dc7b5a8cfa1e825",
+        "block": 150117842,
+        "employeeCount": 1,
+        "memo": "NL: retry run after top-up",
+        "latencyMs": 2562,
+        "gasUsed": "502369",
+        "costTbnb": "0.00006028428"
+      }
+    ]
+  }
+}
