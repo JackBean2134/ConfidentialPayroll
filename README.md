@@ -10,6 +10,7 @@
 
 **3-min demo video:** <https://youtu.be/FUwoWsgkK90> · **X thread:** <https://x.com/JackLyst40970/status/2135685457388384574>
 **HackQuest submission:** BNB Privacy Hackathon — Zama track (Confidential Onchain Finance), submitted 2026-12-23.
+**Judges' 3-minute verification path:** [`JUDGES.md`](./JUDGES.md) — exact click-through links, commands and on-chain evidence.
 
 **Live contracts (BSC Testnet, chainId 97):**
 [`ConfidentialPayroll v1.2 · 0xe0387af326B30204e280f8EAc35337E0878E491d`](https://testnet.bscscan.com/address/0xe0387af326B30204e280f8EAc35337E0878E491d) ·
@@ -51,7 +52,7 @@ The hackathon brief asks for **AI Agents + On-Chain Settlement**. This repo ship
 | ② Trigger batch payroll | `agent/src/{intents,planner}.mjs` → `chain.mjs#runPayroll` | `PayrollAgent.executePayroll(employees, "NL: …")` → policy checks → `ConfidentialPayroll.paySalaryBatch` (FHE `ge + select` reservation) → `SettlementExecuted` |
 | ③ Natural-language audit report | `agent/src/audit.mjs#buildAuditReport` → `chain.mjs#anchorReport` | Report is composed from settlements, report anchors, compliance scan and treasury reconciliation (zh/en). `--anchor` calls `PayrollAgent.recordAuditReport(keccak256(markdown), uri)` so anyone can verify the off-chain file |
 | ④ Employee NL query of encrypted salary | `agent/run-agent.mjs --as employee` / employee portal Agent panel | The **employee's own wallet key** asks the Zama relayer (EIP-712 permit) for `salary / claimable / withdrawn`; the agent runtime only formats the answer |
-| ⑤ Module + tests | `agent/` (35 `node --test` cases), `test/PayrollAgent.t.sol` (16 Foundry tests), `e2e/agent-e2e.mjs` (70 on-chain assertions) | — |
+| ⑤ Module + tests | `agent/` (37 `node --test` cases), `test/PayrollAgent.t.sol` (16 Foundry tests), `e2e/agent-e2e.mjs` (70 on-chain assertions) | — |
 | ⑥ On-chain settlements | BSC Testnet | 5 automated settlements in `agent-e2e.mjs` + 2 via the CLI (`settlementCount = 7`) — hashes in [Benchmarks](#-benchmarks) / [`DEPLOYMENTS.md`](./DEPLOYMENTS.md) |
 | ⑦ Live demo | `/employer` & `/employee` → **Agent panel** (`components/AgentPanel.tsx`) | Click a sample chip or type a sentence: the panel shows intent, confidence, tool steps, compliance table, settlement tx list, report preview + "Anchor on-chain" |
 | ⑧ Architecture & benchmarks | this README | diagram below + [Benchmarks](#-benchmarks) (agent latency, gas) |
@@ -93,7 +94,7 @@ flowchart LR
 ```bash
 cd ~/zama-payroll
 export PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH"
-npm run test:agent                  # 35 node --test cases (intents 19 · planner 7 · audit 7 · format 2)
+npm run test:agent                  # 37 node --test cases
 
 node agent/run-agent.mjs --summary
 node agent/run-agent.mjs "查看公开合规标志"
@@ -176,7 +177,7 @@ User wallet (MetaMask, BSC Testnet 97)
 | `src/ConfidentialPayroll.sol` | Contract **v1.2**: real ERC-7984 settlement, encrypted comparison payroll, batch payroll, selective disclosure, public compliance flag, agent registry (`setAgent` / `isAgent`), enumerable `employees()` |
 | `src/PayrollAgent.sol` | Agent policy gateway: `executePayroll`, `recordAuditReport`, `complianceFlags`, `canRun`, `nextAvailableAt`, `settlement(id)` / `report(id)`; owner-only `setExecutor` / `setPolicy` / `setAllowlist` / `setUseAllowlist` |
 | `src/IConfidentialToken.sol` | Minimal ERC-7984 interface (`confidentialBalanceOf`, `confidentialTransfer`, `confidentialTransferFrom`, `isOperator`, `setOperator`) |
-| `agent/` | Node 22 natural-language agent: `src/intents.mjs` (zh/en rule NLU), `src/planner.mjs`, `src/chain.mjs` (viem + `@zama-fhe/sdk`), `src/audit.mjs`, `src/format.mjs`, CLI `run-agent.mjs`, `test/*.test.mjs` (35 tests), `bench/bench.mjs` |
+| `agent/` | Node 22 natural-language agent: `src/intents.mjs` (zh/en rule NLU), `src/planner.mjs`, `src/chain.mjs` (viem + `@zama-fhe/sdk`), `src/audit.mjs`, `src/format.mjs`, CLI `run-agent.mjs`, `test/*.test.mjs` (37 tests), `bench/bench.mjs` |
 | `test/ConfidentialPayroll.t.sol` | 31 Foundry tests (real ERC-7984 mock settlement, FHE compare/select, claim guard, disclosure, compliance flag, agent role) |
 | `test/PayrollAgent.t.sol` | 16 Foundry tests (policy limits, cooldown, allowlist, ownership, settlement/report records) — `forge test` total **48 passed** |
 | `test/mocks/MockConfidentialToken.sol` | Minimal ERC-7984 mock token for unit tests (mirrors OZ ERC7984 transfer/ACL semantics) |
@@ -274,7 +275,7 @@ The script deploys `ConfidentialPayroll(cUSDCMock)` + `PayrollAgent(payroll, exe
 ### 3) Agent tests & benchmarks (optional)
 ```bash
 cd zama-payroll
-npm run test:agent                  # 35 node --test cases
+npm run test:agent                  # 37 node --test cases
 npm run bench:agent                 # local timings → agent/bench/bench-result.json
 NODE_USE_ENV_PROXY=1 npm run bench:agent -- --onchain   # + RPC / relayer timings
 ```
@@ -369,6 +370,28 @@ npx wrangler deploy                     # uses wrangler.jsonc, uploads ./out as 
 5. **Ops & UX** — payroll event indexer, monitoring/alerts, employee onboarding/offboarding, fiat reporting, clearer errors and mobile flows.
 
 **Mainnet path:** audit fixes → staging on BSC Testnet with production token → capped pilot with allowlisted employers → mainnet beta behind multisig + monitoring → scale.
+
+## ✅ Verification — click-through evidence
+
+**For reviewers:** [`JUDGES.md`](./JUDGES.md) is a 3-minute click-through path with BscScan links, local commands and the exact evidence for each claim.
+
+| What to verify | Evidence | Link / command |
+|---|---|---|
+| Live deployment | `ConfidentialPayroll v1.2`, `PayrollAgent` and `cUSDCMock` on BSC Testnet (chainId 97) | [Payroll](https://testnet.bscscan.com/address/0xe0387af326B30204e280f8EAc35337E0878E491d) · [Agent](https://testnet.bscscan.com/address/0x5345e8082E50081D023661212fA24f2142e71cAd) · [cUSDCMock](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
+| Real ERC-7984 settlement | Agent-triggered settlement #6 — block 150118806, gas 570,431 (`executePayroll` → `paySalaryBatch`, memo starts `NL:`) | [tx](https://testnet.bscscan.com/tx/0xd4d1cb00c3e2722943c52a2be1b32d851094e558649aa1dedda4ce895bff4cda) |
+| Real confidential claim | `claim()` → `cUSDCMock.confidentialTransfer` in the v1.2 e2e run (9,000 cUSDC, block 150117893) | [tx](https://testnet.bscscan.com/tx/0x973eecd05acaf966b2da3035eec70886a576ebe7f09a6aa5424812b9bfcc0dec) |
+| Anchored AI audit report #2 | `recordAuditReport` tx; `reportHash = 0x6c3fb7eec7fda97a053b3fd705e59519f4c05d21ce6df061488b8487c5a539eb` equals `keccak256` of the saved markdown | [tx](https://testnet.bscscan.com/tx/0xb736b3a68972768f23b0d2882128944d40ca29b0111ed0b30e1a8dcd9dd7989a) · [report file](./agent/bench/audit-report-anchored-2.md) |
+| Tests & agent e2e | `forge test` → **48 passed** (31 payroll + 16 agent + 1 scaffold); `npm run test:agent` → **37 passed**; recorded e2e → **70 assertions**, 5 settlements, 7 negative policy checks | `forge test` · `npm run test:agent` · [`agent-e2e-result.json`](./agent/bench/agent-e2e-result.json) |
+| Privacy model | `euint64` handles + `FHE.ge` / `FHE.select` + ACL; the agent executor is not in any FHE ACL | [`ConfidentialPayroll.sol`](./src/ConfidentialPayroll.sol) · [Privacy matrix](#privacy-matrix--what-stays-encrypted--who-can-decrypt) |
+
+Verify the anchored report hash locally (no RPC needed):
+
+```bash
+cat agent/bench/audit-report-anchored-2.md | cast keccak
+# 0x6c3fb7eec7fda97a053b3fd705e59519f4c05d21ce6df061488b8487c5a539eb
+```
+
+Full transaction history: [`DEPLOYMENTS.md`](./DEPLOYMENTS.md). Intentional limitations and known gaps are documented in the sections above.
 
 ## ❓ FAQ
 

@@ -34,7 +34,7 @@
    - `executePayroll(address[] employees, string memo)`（`onlyExecutor`）：按序校验 `AgentPaused` / `EmptyBatch` / `BatchTooLarge`（maxBatch，硬上限 `HARD_MAX_BATCH = 10`）/ `CooldownActive(availableAt)` / `EmployeeNotAllowed(e)`；CEI：先写 `Settlement {executor, timestamp, employeeCount, memoHash, memo}`、`lastPaidAt[e]`，再调用 `ConfidentialPayroll.paySalaryBatch(employees)`；发 `SettlementExecuted`；
    - `recordAuditReport(bytes32 reportHash, string uri)`（`onlyExecutor`）：拒绝零哈希（`EmptyReportHash`）与重复（`AlreadyRecorded`），存 `Report {publisher, timestamp, reportHash, uri}`，发 `AuditReportAnchored`；
    - 给 Agent 读的视图：`canRun(batchSize) → (ok, reasonSelector)`、`nextAvailableAt()`、`complianceFlags(address[])`、`settlement(id)`、`report(id)`；`MAX_COOLDOWN = 7 days`。
-4. 测试：`forge test` → **48 passed**（31 `ConfidentialPayrollTest` + 16 `PayrollAgentTest` + 1 `CounterTest`）；`npm run test:agent` → **35 passed**（`node --test agent/test/*.test.mjs`）。
+4. 测试：`forge test` → **48 passed**（31 `ConfidentialPayrollTest` + 16 `PayrollAgentTest` + 1 `CounterTest`）；`npm run test:agent` → **37 passed**（`node --test agent/test/*.test.mjs`）。
 5. 前端（静态导出）升级到 v1.2 + Agent：`lib/contract.ts`（新地址、`AGENT_ABI`、v1.2 函数）、`lib/agent.ts`（intents/planner/audit 的 TS 版）、`lib/agentRuntime.ts`（读策略、合规扫描、结算/报告列表、资金池解密、经 Agent 发薪并自动分批 + 等冷却、员工快照）、`components/AgentPanel.tsx`（雇主 / 员工门户的对话式面板）、`globals.css`（Agent 样式），重新 build 并部署到 Cloudflare Workers（版本 ID `a2d081df-3a40-49ca-b59c-181046265df9`）。
 
 ### 链上 Agent e2e（`e2e/agent-e2e.mjs` —— 70 条断言）

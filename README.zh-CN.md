@@ -7,6 +7,7 @@
 > **3 分钟演示视频：** <https://youtu.be/FUwoWsgkK90> · **X 线程：** <https://x.com/JackLyst40970/status/2135685457388384574>
 >
 > **HackQuest 提交：** BNB Privacy Hackathon — Zama 赛道（Confidential Onchain Finance），已于 2026-12-23 提交。
+> **评审 3 分钟验收路径：** [`JUDGES.md`](./JUDGES.md)（点击链接、命令与链上证据清单）
 >
 > 用全同态加密（FHE）把「工资 / 资金池 / 待领余额 / 已领累计」全部加密上链，**用真实 ERC-7984 机密代币 cUSDCMock 结算**：链上只存密文句柄，只有被 ACL 授权的人才能解密明文；员工还能把当前薪资快照「选择性披露」给审计员或放贷方。
 >
@@ -43,7 +44,7 @@
 | ② 自然语言触发批量发薪 | `agent/src/{intents,planner}.mjs` → `chain.mjs#runPayroll` | `PayrollAgent.executePayroll(employees, "NL: …")` → 策略校验 → `ConfidentialPayroll.paySalaryBatch`（FHE `ge + select` 预留）→ `SettlementExecuted` |
 | ③ 生成自然语言审计报告 | `agent/src/audit.mjs#buildAuditReport` → `chain.mjs#anchorReport` | 依据结算记录、报告锚点、合规扫描、资金对账生成中/英文 Markdown；`--anchor` 调 `PayrollAgent.recordAuditReport(keccak256(markdown), uri)`，任何人都能验证链下文件 |
 | ④ 员工自然语言查询密文薪资 | `agent/run-agent.mjs --as employee` / 员工门户 Agent 面板 | 用**员工自己的钱包密钥**向 Zama relayer 申请解密（EIP-712 permit）`salary / claimable / withdrawn`；Agent 运行时只负责整理回答 |
-| ⑤ 模块 + 测试 | `agent/`（35 条 `node --test`）、`test/PayrollAgent.t.sol`（16 条 Foundry 测试）、`e2e/agent-e2e.mjs`（70 条链上断言） | — |
+| ⑤ 模块 + 测试 | `agent/`（37 条 `node --test`）、`test/PayrollAgent.t.sol`（16 条 Foundry 测试）、`e2e/agent-e2e.mjs`（70 条链上断言） | — |
 | ⑥ 链上自动结算 | BSC 测试网 | `agent-e2e.mjs` 中 5 笔自动结算 + CLI 2 笔（`settlementCount = 7`），哈希见 [压测指标](#-压测指标) / [`DEPLOYMENTS.zh-CN.md`](./DEPLOYMENTS.zh-CN.md) |
 | ⑦ Live Demo | `/employer`、`/employee` 的 **AI 薪资 Agent 面板**（`components/AgentPanel.tsx`） | 点示例 chip 或直接输入一句话：面板展示意图、置信度、工具步骤、合规表、结算交易列表、报告预览 +「锚定上链」 |
 | ⑧ 架构图 & 压测 | 本 README | 下面的架构图 + [压测指标](#-压测指标)（Agent 响应延迟、Gas 消耗） |
@@ -85,7 +86,7 @@ flowchart LR
 ```bash
 cd ~/zama-payroll
 export PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH"
-npm run test:agent                  # 35 条 node --test（intents 19 · planner 7 · audit 7 · format 2）
+npm run test:agent                  # 37 条 node --test
 
 node agent/run-agent.mjs --summary
 node agent/run-agent.mjs "查看公开合规标志"
@@ -169,7 +170,7 @@ npm run bench:agent                      # 本地压测（加 `-- --onchain` 测
 | `src/ConfidentialPayroll.sol` | 合约 **v1.2**（ERC-7984 真实结算 + 密文比较发薪 + 批量发薪 + 选择性披露 + 公开合规标志 + Agent 名册 `setAgent` / `isAgent` + 可枚举 `employees()`） |
 | `src/PayrollAgent.sol` | Agent 策略网关：`executePayroll`、`recordAuditReport`、`complianceFlags`、`canRun`、`nextAvailableAt`、`settlement(id)` / `report(id)`；仅 owner 可 `setExecutor` / `setPolicy` / `setAllowlist` / `setUseAllowlist` |
 | `src/IConfidentialToken.sol` | 最小 ERC-7984 接口（confidentialBalanceOf / confidentialTransfer / confidentialTransferFrom / isOperator / setOperator） |
-| `agent/` | Node 22 自然语言 Agent：`src/intents.mjs`（中英文规则 NLU）、`src/planner.mjs`、`src/chain.mjs`（viem + `@zama-fhe/sdk`）、`src/audit.mjs`、`src/format.mjs`、CLI `run-agent.mjs`、`test/*.test.mjs`（35 条）、`bench/bench.mjs` |
+| `agent/` | Node 22 自然语言 Agent：`src/intents.mjs`（中英文规则 NLU）、`src/planner.mjs`、`src/chain.mjs`（viem + `@zama-fhe/sdk`）、`src/audit.mjs`、`src/format.mjs`、CLI `run-agent.mjs`、`test/*.test.mjs`（37 条）、`bench/bench.mjs` |
 | `test/ConfidentialPayroll.t.sol` | 31 个 Foundry 测试（ERC-7984 模拟结算、FHE 比较/选择、领取防重、披露、合规标志、Agent 角色） |
 | `test/PayrollAgent.t.sol` | 16 个 Foundry 测试（策略上限、冷却、白名单、所有权、结算/报告记录）——`forge test` 合计 **48 passed** |
 | `test/mocks/MockConfidentialToken.sol` | 单测用的最小 ERC-7984 模拟代币（镜像 OZ ERC7984 的转账/ACL 语义） |
@@ -267,7 +268,7 @@ forge script script/Deploy.s.sol:Deploy \
 ### 3) Agent 测试与压测（可选）
 ```bash
 cd ~/zama-payroll
-npm run test:agent                  # 35 条 node --test
+npm run test:agent                  # 37 条 node --test
 npm run bench:agent                 # 本地耗时 → agent/bench/bench-result.json
 NODE_USE_ENV_PROXY=1 npm run bench:agent -- --onchain   # 追加 RPC / relayer 耗时
 ```
@@ -362,6 +363,28 @@ npx wrangler deploy                      # 读取 wrangler.jsonc，把 ./out 作
 5. **运维与体验** —— 发薪事件索引、监控告警、员工入离职流程、法币报表、更清晰的错误提示和移动端流程。
 
 **主网上线路径：** 审计修复 → 在生产代币的 BSC 测试网做 staging → 白名单雇主限额试点 → 多签 + 监控下的主网 beta → 放量。
+
+## ✅ 验证与证据（点击可查）
+
+**评委快速路径：** [`JUDGES.md`](./JUDGES.md) 提供 3 分钟点击验收流程、BscScan 链接、本地命令和逐项证据。
+
+| 验证项 | 证据 | 链接 / 命令 |
+|---|---|---|
+| 线上部署 | BSC 测试网（chainId 97）上的 `ConfidentialPayroll v1.2`、`PayrollAgent` 与 `cUSDCMock` | [Payroll](https://testnet.bscscan.com/address/0xe0387af326B30204e280f8EAc35337E0878E491d) · [Agent](https://testnet.bscscan.com/address/0x5345e8082E50081D023661212fA24f2142e71cAd) · [cUSDCMock](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
+| 真实 ERC-7984 结算 | Agent 自动结算 #6 —— 区块 150118806、gas 570,431（`executePayroll` → `paySalaryBatch`，memo 以 `NL:` 开头） | [交易](https://testnet.bscscan.com/tx/0xd4d1cb00c3e2722943c52a2be1b32d851094e558649aa1dedda4ce895bff4cda) |
+| 真实机密领取 | v1.2 e2e 中的 `claim()` → `cUSDCMock.confidentialTransfer`（9,000 cUSDC，区块 150117893） | [交易](https://testnet.bscscan.com/tx/0x973eecd05acaf966b2da3035eec70886a576ebe7f09a6aa5424812b9bfcc0dec) |
+| 链上锚定 AI 审计报告 #2 | `recordAuditReport` 交易；`reportHash = 0x6c3fb7eec7fda97a053b3fd705e59519f4c05d21ce6df061488b8487c5a539eb`，等于本地 Markdown 的 `keccak256` | [交易](https://testnet.bscscan.com/tx/0xb736b3a68972768f23b0d2882128944d40ca29b0111ed0b30e1a8dcd9dd7989a) · [报告文件](./agent/bench/audit-report-anchored-2.md) |
+| 测试与 Agent e2e | `forge test` → **48 passed**（31 薪资 + 16 Agent + 1 脚手架）；`npm run test:agent` → **37 passed**；已录 e2e → **70 条断言**、5 笔结算、7 个负向策略用例 | `forge test` · `npm run test:agent` · [`agent-e2e-result.json`](./agent/bench/agent-e2e-result.json) |
+| 隐私模型 | `euint64` 句柄 + `FHE.ge` / `FHE.select` + ACL；Agent executor 不在任何 FHE ACL 中 | [`ConfidentialPayroll.sol`](./src/ConfidentialPayroll.sol) · 见上文「隐私矩阵」 |
+
+本地核对锚定报告哈希（无需 RPC）：
+
+```bash
+cat agent/bench/audit-report-anchored-2.md | cast keccak
+# 0x6c3fb7eec7fda97a053b3fd705e59519f4c05d21ce6df061488b8487c5a539eb
+```
+
+完整交易记录：[`DEPLOYMENTS.zh-CN.md`](./DEPLOYMENTS.zh-CN.md)。已知限制与主网缺口见上文对应章节。
 
 ## ❓ FAQ / 常见疑问
 
