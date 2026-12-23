@@ -68,8 +68,8 @@ const PORTALS: {
     icon: "🏢",
     zh: "雇主后台",
     en: "Employer console",
-    descZh: "财务 / HR 用：加密充值资金池、加密设置员工月薪、在密文上发薪、管理审计员；顶部还有 AI Agent 面板，用一句自然语言触发批量发薪 / 合规扫描 / 审计报告。",
-    descEn: "For finance / HR: fund the encrypted pool, set encrypted salaries, run payroll on ciphertext, and manage the auditor — plus an AI Agent panel that turns one natural-language sentence into batch payroll, compliance scans or an audit report.",
+    descZh: "财务 / HR 用：加密充值资金池、加密设置员工每期薪资、在密文上发薪、管理审计员；顶部还有 AI Agent 面板，用一句自然语言触发批量发薪 / 合规扫描 / 审计报告。",
+    descEn: "For finance / HR: fund the encrypted pool, set encrypted per-period salaries, run payroll on ciphertext, and manage the auditor — plus an AI Agent panel that turns one natural-language sentence into batch payroll, compliance scans or an audit report.",
     pointsZh: ["🤖 AI Agent：自然语言发薪 / 合规扫描 / 审计报告", "加密充值 fund · 加密设薪 setEmployeeSalary", "密文发薪 paySalary（Agent 经 PayrollAgent 自动结算）", "设置审计员并披露资金池"],
     pointsEn: ["🤖 AI Agent: NL payroll / compliance scan / audit report", "Encrypted fund · setEmployeeSalary", "Pay on ciphertext (Agent settles via PayrollAgent)", "Set auditor & disclose pool"],
   },
@@ -78,9 +78,9 @@ const PORTALS: {
     icon: "👷",
     zh: "员工门户",
     en: "Employee portal",
-    descZh: "员工用：解密查看自己的加密工资、领取待领薪资、把当前薪资快照选择性披露给审计员或放贷方；也可以用自然语言问 AI Agent「我的月薪是多少 / 我待领多少钱」。",
-    descEn: "For employees: decrypt your encrypted payroll, claim what you're owed, selectively disclose a snapshot to an auditor or lender — and ask the AI Agent in natural language (\"What is my monthly salary?\", \"How much can I claim?\").",
-    pointsZh: ["🤖 AI Agent：自然语言查询密文薪资", "解密我的月薪 / 待领 / 已领", "领取 claim()", "选择性披露 discloseTo()"],
+    descZh: "员工用：解密查看自己的加密工资、领取待领薪资、把当前薪资快照选择性披露给审计员或放贷方；也可以用自然语言问 AI Agent「我的每期薪资是多少 / 我待领多少钱」。",
+    descEn: "For employees: decrypt your encrypted payroll, claim what you're owed, selectively disclose a snapshot to an auditor or lender — and ask the AI Agent in natural language (\"What is my salary per period?\", \"How much can I claim?\").",
+    pointsZh: ["🤖 AI Agent：自然语言查询密文薪资", "解密我的每期薪资 / 待领 / 已领", "领取 claim()", "选择性披露 discloseTo()"],
     pointsEn: ["🤖 AI Agent: query encrypted payroll in NL", "Decrypt my salary / claimable / withdrawn", "Claim (claim())", "Selective disclosure (discloseTo())"],
   },
   {
@@ -114,20 +114,20 @@ const GUIDE: Record<Exclude<PortalMode, "landing">, { zh: string[]; en: string[]
   },
   employee: {
     zh: [
-      "🤖 AI Agent：点「我的月薪是多少」/「我待领多少钱」→ 用你的钱包解密并直接作答",
-      "解密查看自己的月薪 / 待领 / 已领",
+      "🤖 AI Agent：点「我的每期薪资是多少」/「我待领多少钱」→ 用你的钱包解密并直接作答",
+      "解密查看自己的每期薪资 / 待领 / 已领",
       "「把当前薪资快照披露给对方」",
       "领取 claim → 看本次领取与已领累计",
     ],
     en: [
-      "🤖 AI Agent: click \"What is my monthly salary?\" / \"How much can I claim?\" → decrypted with your wallet and answered",
+      "🤖 AI Agent: click \"What is my salary per period?\" / \"How much can I claim?\" → decrypted with your wallet and answered",
       "Decrypt my salary / claimable / withdrawn",
       "Disclose the current payroll snapshot to the auditor",
       "Claim → see this claim and the cumulative total",
     ],
   },
   auditor: {
-    zh: ["披露前尝试解密 → 被 ACL 拒绝（NotEntitled）", "披露后可解密月薪快照和资金池"],
+    zh: ["披露前尝试解密 → 被 ACL 拒绝（NotEntitled）", "披露后可解密每期薪资快照和资金池"],
     en: ["Decrypt before disclosure → rejected by ACL (NotEntitled)", "After disclosure, decrypt the salary snapshot and the pool"],
   },
 };

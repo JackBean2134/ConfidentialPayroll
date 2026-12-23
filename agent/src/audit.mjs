@@ -59,7 +59,7 @@ export function buildAuditReport(data, { lang = "zh" } = {}) {
   for (const e of stats.failedList) {
     findings.push(
       zh
-        ? `⚠️ ${shortAddr(e.address)} 最近一次发薪未成功（公开合规标志 = false）：应发月薪超过当时未分配资金池。建议雇主充值（fund）并对该员工重跑一次结算。`
+        ? `⚠️ ${shortAddr(e.address)} 最近一次发薪未成功（公开合规标志 = false）：应发每期薪资超过当时未分配资金池。建议雇主充值（fund）并对该员工重跑一次结算。`
         : `⚠️ ${shortAddr(e.address)} last pay FAILED (public compliance flag = false): salary exceeded the unallocated pool. Top up (fund) and re-run payroll for this employee.`
     );
   }

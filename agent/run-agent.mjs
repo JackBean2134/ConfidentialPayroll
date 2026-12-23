@@ -6,7 +6,7 @@
  *   node agent/run-agent.mjs "为所有员工发工资"            # 雇主：触发 PayrollAgent 自动结算（executor 私钥优先）
  *   node agent/run-agent.mjs "查看公开合规标志"            # 雇主：公开合规扫描（public decrypt）
  *   node agent/run-agent.mjs "生成审计报告" [--anchor]     # 雇主：自然语言审计报告；--anchor 把报告哈希锚定上链
- *   node agent/run-agent.mjs "我的月薪是多少" --as employee # 员工：解密自己的密文薪资/待领/已领
+ *   node agent/run-agent.mjs "我的每期薪资是多少" --as employee # 员工：解密自己的密文薪资/待领/已领
  *   node agent/run-agent.mjs --summary                     # 打印合约/Agent 部署摘要
  *
  * 说明：意图解析为本地确定性规则（agent/src/intents.mjs），不依赖任何 LLM API Key；
@@ -157,12 +157,12 @@ async function main() {
         const snap = await rt.employeeSnapshot();
         console.log(`  👤 员工 ${shortAddr(snap.address)} 的密文数据（仅本人解密）`);
         if (plan.intent === "query_payslip") {
-          console.log(`     月薪 salary        : ${formatToken(snap.salary)} cUSDC`);
+          console.log(`     每期薪资 salary    : ${formatToken(snap.salary)} cUSDC`);
           console.log(`     待领 claimable     : ${formatToken(snap.claimable)} cUSDC`);
           console.log(`     已领 withdrawn     : ${formatToken(snap.withdrawn)} cUSDC`);
           console.log(`     钱包余额 cUSDC     : ${formatToken(snap.walletBalance)} cUSDC`);
         } else if (plan.intent === "query_salary") {
-          console.log(`     月薪 salary        : ${formatToken(snap.salary)} cUSDC`);
+          console.log(`     每期薪资 salary    : ${formatToken(snap.salary)} cUSDC`);
         } else if (plan.intent === "query_claimable") {
           console.log(`     待领 claimable     : ${formatToken(snap.claimable)} cUSDC`);
         } else if (plan.intent === "query_withdrawn") {

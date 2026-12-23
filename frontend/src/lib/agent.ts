@@ -125,7 +125,7 @@ const RULES: Record<AgentRole, Rule[]> = {
     {
       intent: "query_salary",
       tool: "payroll.querySalary",
-      patterns: [/\bsalary\b/i, /\bmonthly pay\b/i, /\bhow much (do|am) i (earn|paid|make)\b/i, /\bmy (pay|wage)\b/i, /月薪/, /薪资/, /薪水/, /工资/],
+      patterns: [/\bsalary\b/i, /\bmonthly pay\b/i, /\bper[- ]period\b/i, /\bhow much (do|am) i (earn|paid|make)\b/i, /\bmy (pay|wage)\b/i, /每期薪资/, /每期/, /月薪/, /薪资/, /薪水/, /工资/],
     },
     {
       intent: "query_wallet",
@@ -250,7 +250,7 @@ export function planFromMessage(text: string, opts?: { role?: AgentRole }): Agen
           pickT(lang, "读取钱包 cUSDC 余额", "Read wallet cUSDC balance"),
           pickT(lang, "整理成自然语言工资条", "Compose a natural-language payslip"),
         ],
-        reply: pickT(lang, "好的，我用你的钱包解密属于你的密文薪资：月薪、待领、已领，再加上钱包余额，生成你的工资条。", "Sure — I'll decrypt your own encrypted salary (monthly salary, claimable, withdrawn) plus your wallet balance and compose your payslip."),
+        reply: pickT(lang, "好的，我用你的钱包解密属于你的密文薪资：每期薪资、待领、已领，再加上钱包余额，生成你的工资条。", "Sure — I'll decrypt your own encrypted salary (per-period salary, claimable, withdrawn) plus your wallet balance and compose your payslip."),
       };
     case "query_claimable":
       return {
@@ -268,7 +268,7 @@ export function planFromMessage(text: string, opts?: { role?: AgentRole }): Agen
       return {
         ...base,
         steps: [pickT(lang, "授权解密 salaryOf(your address)", "Decrypt salaryOf(your address) with your wallet")],
-        reply: pickT(lang, "我来解密你的月薪密文（只有你本人与授权方可解）。", "I'll decrypt your monthly salary ciphertext (only you and authorized parties can)."),
+        reply: pickT(lang, "我来解密你的每期薪资密文（只有你本人与授权方可解）。", "I'll decrypt your per-period salary ciphertext (only you and authorized parties can)."),
       };
     case "query_wallet":
       return {
@@ -282,10 +282,10 @@ export function planFromMessage(text: string, opts?: { role?: AgentRole }): Agen
         reply: pickT(
           lang,
           role === "employee"
-            ? "我没太理解。你可以问：「我的月薪是多少」「我待领多少钱」「我工资条」。"
+            ? "我没太理解。你可以问：「我的每期薪资是多少」「我待领多少钱」「我工资条」。"
             : "我没太理解。你可以说：「为所有员工发工资」「查看公开合规标志」「生成审计报告」，或在消息里带上员工地址。",
           role === "employee"
-            ? 'I did not understand. Try: "What is my monthly salary?", "How much can I claim?", "Show my payslip".'
+            ? 'I did not understand. Try: "What is my salary per period?", "How much can I claim?", "Show my payslip".'
             : 'I did not understand. Try: "Run payroll for all employees", "Check compliance flags", "Generate audit report", or include employee addresses.'
         ),
       };
@@ -299,8 +299,8 @@ export const SAMPLE_COMMANDS: Record<AgentRole, Record<AgentLang, string[]>> = {
     en: ["Run payroll for all employees", "Check compliance flags", "Generate audit report"],
   },
   employee: {
-    zh: ["我的月薪是多少", "我待领多少钱", "我这个月工资条"],
-    en: ["What is my monthly salary?", "How much can I claim?", "Show my payslip"],
+    zh: ["我的每期薪资是多少", "我待领多少钱", "我的工资条"],
+    en: ["What is my salary per period?", "How much can I claim?", "Show my payslip"],
   },
 };
 
@@ -412,7 +412,7 @@ export function buildAuditReport(data: AuditReportData, opts?: { lang?: AgentLan
   for (const e of failed) {
     findings.push(
       zh
-        ? `⚠️ ${shortAddr(e.address)} 最近一次发薪未成功（公开合规标志 = false）：应发月薪超过当时未分配资金池。建议雇主充值（fund）并对该员工重跑一次结算。`
+        ? `⚠️ ${shortAddr(e.address)} 最近一次发薪未成功（公开合规标志 = false）：应发每期薪资超过当时未分配资金池。建议雇主充值（fund）并对该员工重跑一次结算。`
         : `⚠️ ${shortAddr(e.address)} last pay FAILED (public compliance flag = false): salary exceeded the unallocated pool. Top up (fund) and re-run payroll for this employee.`
     );
   }

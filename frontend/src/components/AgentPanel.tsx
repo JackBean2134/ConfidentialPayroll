@@ -178,7 +178,7 @@ export default function AgentPanel({ ctx, account, role, log, onChainChanged }: 
   const placeholder =
     role === "employer"
       ? pick(lang, "用自然语言指挥 Agent，例如：为所有员工发工资 / 查看公开合规标志 / 生成审计报告", "Command the agent in natural language, e.g. Run payroll for all employees / Check compliance flags / Generate audit report")
-      : pick(lang, "问 Agent：我的月薪是多少 / 我待领多少钱 / 我工资条", "Ask the agent: What is my monthly salary? / How much can I claim? / Show my payslip");
+      : pick(lang, "问 Agent：我的每期薪资是多少 / 我待领多少钱 / 我工资条", "Ask the agent: What is my salary per period? / How much can I claim? / Show my payslip");
 
   function renderResult(m: AgentMsg) {
     const r = m.result;
@@ -264,8 +264,8 @@ export default function AgentPanel({ ctx, account, role, log, onChainChanged }: 
     const s = r.snapshot;
     const rows: { k: string; v: bigint }[] = [];
     if (r.which === "query_payslip") {
-      rows.push({ k: pick(lang, "月薪 salary", "Salary"), v: s.salary }, { k: pick(lang, "待领 claimable", "Claimable"), v: s.claimable }, { k: pick(lang, "已领 withdrawn", "Withdrawn"), v: s.withdrawn }, { k: pick(lang, "钱包 cUSDC", "Wallet cUSDC"), v: s.walletBalance });
-    } else if (r.which === "query_salary") rows.push({ k: pick(lang, "月薪 salary", "Salary"), v: s.salary });
+      rows.push({ k: pick(lang, "每期薪资 salary", "Salary / period"), v: s.salary }, { k: pick(lang, "待领 claimable", "Claimable"), v: s.claimable }, { k: pick(lang, "已领 withdrawn", "Withdrawn"), v: s.withdrawn }, { k: pick(lang, "钱包 cUSDC", "Wallet cUSDC"), v: s.walletBalance });
+    } else if (r.which === "query_salary") rows.push({ k: pick(lang, "每期薪资 salary", "Salary / period"), v: s.salary });
     else if (r.which === "query_claimable") rows.push({ k: pick(lang, "待领 claimable", "Claimable"), v: s.claimable });
     else if (r.which === "query_withdrawn") rows.push({ k: pick(lang, "已领 withdrawn", "Withdrawn"), v: s.withdrawn });
     else rows.push({ k: pick(lang, "钱包 cUSDC", "Wallet cUSDC"), v: s.walletBalance });

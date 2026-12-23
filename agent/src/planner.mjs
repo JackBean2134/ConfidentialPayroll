@@ -87,7 +87,7 @@ export function planFromMessage(text, { role = "employer" } = {}) {
           pick(lang, "读取钱包 cUSDC 余额", "Read wallet cUSDC balance"),
           pick(lang, "整理成自然语言工资条", "Compose a natural-language payslip"),
         ],
-        reply: pick(lang, "好的，我用你的钱包解密属于你的密文薪资：月薪、待领、已领，再加上钱包余额，生成你的工资条。", "Sure — I'll decrypt your own encrypted salary (monthly salary, claimable, withdrawn) plus your wallet balance and compose your payslip."),
+        reply: pick(lang, "好的，我用你的钱包解密属于你的密文薪资：每期薪资、待领、已领，再加上钱包余额，生成你的工资条。", "Sure — I'll decrypt your own encrypted salary (per-period salary, claimable, withdrawn) plus your wallet balance and compose your payslip."),
       };
     case "query_claimable":
       return {
@@ -105,7 +105,7 @@ export function planFromMessage(text, { role = "employer" } = {}) {
       return {
         ...base,
         steps: [pick(lang, "授权解密 salaryOf(your address)", "Decrypt salaryOf(your address) with your wallet")],
-        reply: pick(lang, "我来解密你的月薪密文（只有你本人与授权方可解）。", "I'll decrypt your monthly salary ciphertext (only you and authorized parties can)."),
+        reply: pick(lang, "我来解密你的每期薪资密文（只有你本人与授权方可解）。", "I'll decrypt your per-period salary ciphertext (only you and authorized parties can)."),
       };
     case "query_wallet":
       return {
@@ -120,10 +120,10 @@ export function planFromMessage(text, { role = "employer" } = {}) {
         reply: pick(
           lang,
           role === "employee"
-            ? "我没太理解。你可以问：「我的月薪是多少」「我待领多少钱」「我工资条」。"
+            ? "我没太理解。你可以问：「我的每期薪资是多少」「我待领多少钱」「我工资条」。"
             : "我没太理解。你可以说：「为所有员工发工资」「查看公开合规标志」「生成审计报告」，或在消息里带上员工地址。",
           role === "employee"
-            ? 'I did not understand. Try: "What is my monthly salary?", "How much can I claim?", "Show my payslip".'
+            ? 'I did not understand. Try: "What is my salary per period?", "How much can I claim?", "Show my payslip".'
             : 'I did not understand. Try: "Run payroll for all employees", "Check compliance flags", "Generate audit report", or include employee addresses.'
         ),
       };

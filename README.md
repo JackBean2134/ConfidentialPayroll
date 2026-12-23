@@ -23,7 +23,7 @@
 |---|---|
 | Prepare cUSDC (`USDCMock.mint → approve → cUSDCMock.wrap → cUSDCMock.setOperator`) | 1:1 wrap of mock USDC into confidential cUSDC; the employer authorizes the payroll contract as an ERC-7984 operator so the contract can pull cUSDC |
 | `fund(extInput)` — encrypted funding | Contract calls `cUSDCMock.confidentialTransferFrom(employer → payroll)` for a **real** token transfer, and credits `_pool` with the encrypted amount actually received |
-| `setEmployeeSalary(employee, extInput)` | Employer encrypts the monthly salary client-side into `euint64` + ZK proof; only a handle is stored on-chain; employer and employee can decrypt |
+| `setEmployeeSalary(employee, extInput)` | Employer encrypts the **per-period salary** (the amount paid in one payroll run — weekly, bi-weekly or monthly; the cadence is chosen by the employer or agent, see **Pay cadence** below) client-side into `euint64` + ZK proof; only a handle is stored on-chain; employer and employee can decrypt |
 | `paySalary(employee)` — encrypted comparison | On-chain `FHE.ge(_pool, salary)` + `FHE.select`; if the pool is sufficient, `_pool -= paid` and `claimable += paid` (reserved); otherwise the paid amount is an encrypted 0 and the outcome is stored in encrypted `lastPaySuccess` (decryptable by employer only). No underflow on `FHE.sub` |
 | `paySalaryBatch(address[])` | Pay up to `MAX_BATCH_SIZE = 10` employees in one transaction (each with its own `ge + select`) |
 | `claim()` — real confidential payout | Calls `cUSDCMock.confidentialTransfer(employee, amount)`, adds `sent` to `withdrawn`, resets `claimable` to a fresh zero handle. Reverts with `NothingToClaim()` when there is nothing to claim (uninitialized handle) — no double claiming |
@@ -94,7 +94,7 @@ npm run test:agent                  # 35 node --test cases (intents 19 · planne
 
 node agent/run-agent.mjs --summary
 node agent/run-agent.mjs "查看公开合规标志"
-node agent/run-agent.mjs "我的月薪是多少" --as employee
+node agent/run-agent.mjs "我的每期薪资是多少" --as employee
 node agent/run-agent.mjs "我待领多少" --as employee
 node agent/run-agent.mjs "pay the December salary for 0xB50E0D0f894dB6B20c535E745D49B3e377966930"   # → executePayroll
 node agent/run-agent.mjs "生成审计报告" --anchor        # → recordAuditReport(keccak256(markdown))
@@ -111,9 +111,32 @@ npm run bench:agent                      # local benchmark (add `-- --onchain` f
 Connect the wallet on BSC Testnet and open `/employer` (or `/employee`). The **AI Payroll Agent** card sits above the manual panel:
 
 - Employer sample chips: `为所有员工发工资` / `查看公开合规标志` / `生成审计报告` (EN: `Run payroll for all employees` / `Check compliance flags` / `Generate audit report`) — or type a sentence containing addresses, e.g. `pay 0xB50E0D0f894dB6B20c535E745D49B3e377966930`, and the whole instruction is stored on-chain as the settlement `memo` (`NL: …`).
-- Employee sample chips: `我的月薪是多少` / `我待领多少钱` / `我这个月工资条` (EN: `What is my monthly salary?` / `How much can I claim?` / `Show my payslip`).
+- Employee sample chips: `我的每期薪资是多少` / `我待领多少钱` / `我的工资条` (EN: `What is my salary per period?` / `How much can I claim?` / `Show my payslip`).
 - Batches larger than `maxBatch` are split automatically; the runtime waits out `nextAvailableAt()` (cooldown) between batches and validates every address is a registered employee before sending.
-- Employee portal: ask "我的月薪是多少 / 我待领多少 / 我累计领了多少 / 我的钱包余额" — decryption is done with the connected **employee** wallet (EIP-712 permit to the relayer), so the agent only ever sees what the caller is entitled to.
+- Employee portal: ask "我的每期薪资是多少 / 我待领多少 / 我累计领了多少 / 我的钱包余额" — decryption is done with the connected **employee** wallet (EIP-712 permit to the relayer), so the agent only ever sees what the caller is entitled to.
+
+## 💱 Pay cadence (salary = amount per payroll run)
+
+`ConfidentialPayroll` stores one encrypted `euint64` per employee (`_salary[employee]`), and that value means **how much is paid in one payroll run — the per-period salary**. The contract itself has **no calendar logic** and no per-period lock: every `paySalary` / `paySalaryBatch` call simply runs `FHE.ge(_pool, salary)` + `FHE.select` and, if the pool covers it, reserves `salary` from `_pool` into the employee's `claimable`. **The pay cadence is decided off-chain by whoever triggers the run** — the employer or the AI agent:
+
+| Cadence | How to run it |
+|---|---|
+| **Monthly** | Set `salary` = monthly pay and trigger one run per month (employer clicks "Pay salary" / agent "Run payroll for all employees", or a monthly cron job calls the agent CLI). This is the cadence used in the 3-minute demo (3,000 cUSDC per period). |
+| **Weekly** | Set `salary` = weekly pay and trigger one run per week (e.g. cron `executePayroll` every Monday). Nothing in the contract changes. |
+| **Bi-weekly / semi-monthly** | Same: set the per-period amount and trigger twice a month. |
+| **Mixed cadences** (e.g. monthly staff + weekly contractors in one contract) | Run separate batches per cadence — `paySalaryBatch(monthlyList)` on the 1st and `paySalaryBatch(weeklyList)` every Monday (the agent's `executePayroll(employees, memo)` works the same way). |
+
+**Agent policy is the only time-related guard.** `PayrollAgent` has a **global** `cooldown` (minimum interval between any two agent-driven settlements; `MAX_COOLDOWN = 7 days`, live deployment 15 s), plus `maxBatch` and an optional allowlist. It is a safety throttle, not a pay schedule:
+- Even at the maximum allowed cooldown (7 days), a monthly run (≈30 days apart) is never blocked. Keeping the live value at 15 s leaves room for weekly / manual batches.
+- When several cadences share one contract, keep `cooldown` small (e.g. 15 s – 1 h) so a weekly agent batch is not blocked by the monthly batch's timer; schedule the actual dates off-chain (cron).
+- The cooldown is **global** (`lastRunAt`), not per employee. `lastPaidAt[employee]` is written in `executePayroll` for reference only and is **not enforced**.
+
+**What is intentionally NOT enforced on-chain today (honest limitations):**
+- There is no per-employee `payPeriod` / "already paid this period" check in `ConfidentialPayroll`: the employer can trigger two runs in the same period (the agent path is bounded by the global cooldown). The period is an operational convention, not a contract invariant.
+- `publishLastPayResult(employee)` publishes only the outcome of the **most recent** run.
+- Audit reports label the value simply as `salary` / 每期薪资 — it is always per period.
+
+> Roadmap (not deployed): adding `setPayPeriod(employee, seconds)` + a `lastPaidAt` / `payPeriod` gate in the contract would make cadence enforceable on-chain. v1.2 intentionally stays unchanged for this hackathon submission; the frontend, agent and docs now consistently say **"Salary per period / 每期薪资"**.
 
 ## 🏗 Architecture
 
@@ -286,8 +309,8 @@ npx wrangler deploy                     # uses wrangler.jsonc, uploads ./out as 
 
 ## 🧪 Walkthrough (switch between 3 wallets)
 
-0. **AI Agent (any wallet, or CLI)**: on `/employer` the **AI Payroll Agent** card accepts natural language — e.g. "查看公开合规标志" → compliance table from `PayrollAgent.complianceFlags`; "Run December payroll for 0xB50E…6930" → `executePayroll` → one settlement row with a BscScan link; "生成审计报告" → markdown report + **Anchor on-chain** → `recordAuditReport`. On `/employee` the same card answers "我的月薪是多少 / 我待领多少" using the employee wallet's decryption permit.
-1. **Employer** (`PRIVATE_KEY` → `0x53e5…b746`): connect wallet on BSC Testnet → Step 1 "Prepare 20000 cUSDC & approve payroll" (runs USDCMock.mint → approve → cUSDCMock.wrap → cUSDCMock.setOperator as needed; each step is skipped if already satisfied) → optionally "Decrypt my cUSDC balance" → Step 2 "Encrypt & fund 10000" → optionally decrypt the unallocated pool / `tokenBalance()` (contract's actual custody) → Step 3 set salary (encrypted, e.g. 3000) → "Pay salary" → optionally "Publish last pay result" (**this is the flag the agent can read**) → Step 4 "Set auditor" → "Disclose pool to auditor".
+0. **AI Agent (any wallet, or CLI)**: on `/employer` the **AI Payroll Agent** card accepts natural language — e.g. "查看公开合规标志" → compliance table from `PayrollAgent.complianceFlags`; "Run December payroll for 0xB50E…6930" → `executePayroll` → one settlement row with a BscScan link; "生成审计报告" → markdown report + **Anchor on-chain** → `recordAuditReport`. On `/employee` the same card answers "我的每期薪资是多少 / 我待领多少" using the employee wallet's decryption permit.
+1. **Employer** (`PRIVATE_KEY` → `0x53e5…b746`): connect wallet on BSC Testnet → Step 1 "Prepare 20000 cUSDC & approve payroll" (runs USDCMock.mint → approve → cUSDCMock.wrap → cUSDCMock.setOperator as needed; each step is skipped if already satisfied) → optionally "Decrypt my cUSDC balance" → Step 2 "Encrypt & fund 10000" → optionally decrypt the unallocated pool / `tokenBalance()` (contract's actual custody) → Step 3 set per-period salary (encrypted, e.g. 3000) → "Pay salary" → optionally "Publish last pay result" (**this is the flag the agent can read**) → Step 4 "Set auditor" → "Disclose pool to auditor".
 2. **Employee** (`EMPLOYEE_PRIVATE_KEY` → `0xedda…5d44`): decrypt salary / claimable / cumulative withdrawn / wallet cUSDC balance → "Disclose current salary snapshot to party" → "Claim all claimable salary" (the contract transfers real cUSDC; click "Decrypt wallet balance" to verify) → clicking claim again is rejected by `NothingToClaim()`.
 3. **Auditor** (`AUDITOR_PRIVATE_KEY` → `0x227a…B67b`): before disclosure, decrypting employee salary is rejected by the relayer with `NotEntitled` (ACL); after disclosure, the salary snapshot and the funded pool snapshot can be decrypted.
 
@@ -317,8 +340,11 @@ cUSDCMock / USDCMock have 6 decimals. On-chain `euint64` stores base units (3000
 **Q: Why doesn't the employee's wallet receive cUSDC immediately after payday?**
 `paySalary` only **reserves** the amount: it moves the encrypted salary from `_pool` to the employee's `claimable` (and sets `lastPaySuccess`), while the contract keeps custody of the cUSDC. When the employee calls `claim()`, the contract executes a real `cUSDCMock.confidentialTransfer` to the employee. This guarantees the pool can never pay out more than it holds.
 
-**Q: After claiming, "cumulative withdrawn" shows 6000 although the monthly salary is 3000?**
-`withdrawn` (已领累计) is the running total of all `claim()` calls, not the amount of a single claim. The "claimable" figure is what this claim pays out and is reset to zero by `claim()`. The UI first decrypts the amount being claimed and shows "This claim = X; cumulative withdrawn = Y (sum of all claims)".
+**Q: Does the contract only support monthly salaries? What about a company that pays weekly?**
+No. `salary` is the **amount paid per payroll run** (the per-period salary); the contract has no calendar logic at all. Weekly, bi-weekly, semi-monthly and monthly payroll all use the same `setEmployeeSalary` + pay flow — only the amount and who triggers the run (employer or agent) differ. Mixed cadences (e.g. monthly staff + weekly contractors in one contract) are handled with separate batches. Full details, the agent cooldown semantics and the honest limitations are in **Pay cadence** above.
+
+**Q: After claiming, "cumulative withdrawn" shows 6000 although the per-period salary is 3000?**
+`withdrawn` (已领累计) is the running total of all `claim()` calls, not the amount of a single claim (e.g. two payroll runs of 3,000 each). The "claimable" figure is what this claim pays out and is reset to zero by `claim()`. The UI first decrypts the amount being claimed and shows "This claim = X; cumulative withdrawn = Y (sum of all claims)".
 
 **Q: What happens if I call claim twice?**
 Contract v1.2 checks whether the `claimable` handle is initialized at the start of `claim()`; if not (never paid, or already claimed — the handle was reset to zero) it reverts with `NothingToClaim()`. e2e step 6 verifies the second claim is rejected and no extra cUSDC is transferred.

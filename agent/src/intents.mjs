@@ -83,7 +83,7 @@ const RULES = {
     {
       intent: "query_salary",
       tool: "payroll.querySalary",
-      patterns: [/\bsalary\b/i, /\bmonthly pay\b/i, /\bhow much (do|am) i (earn|paid|make)\b/i, /\bmy (pay|wage)\b/i, /月薪/, /薪资/, /薪水/, /工资/],
+      patterns: [/\bsalary\b/i, /\bmonthly pay\b/i, /\bper[- ]period\b/i, /\bhow much (do|am) i (earn|paid|make)\b/i, /\bmy (pay|wage)\b/i, /每期薪资/, /每期/, /月薪/, /薪资/, /薪水/, /工资/],
     },
     {
       intent: "query_wallet",
@@ -151,7 +151,7 @@ export const SAMPLE_COMMANDS = {
     en: ["Run payroll for all employees", "Check compliance flags", "Generate audit report"],
   },
   employee: {
-    zh: ["我的月薪是多少", "我待领多少钱", "我这个月工资条"],
-    en: ["What is my monthly salary?", "How much can I claim?", "Show my payslip"],
+    zh: ["我的每期薪资是多少", "我待领多少钱", "我的工资条"],
+    en: ["What is my salary per period?", "How much can I claim?", "Show my payslip"],
   },
 };

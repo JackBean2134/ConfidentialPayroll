@@ -61,5 +61,5 @@ test("planner: unknown 意图给出引导回复且无 tool", () => {
   assert.equal(p.requiresTx, false);
   assert.match(p.reply, /发工资|audit report/i);
   const pe = planFromMessage("blah blah", { role: "employee" });
-  assert.match(pe.reply, /月薪|salary/i);
+  assert.match(pe.reply, /每期薪资|salary/i);
 });

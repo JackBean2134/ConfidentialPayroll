@@ -74,6 +74,16 @@ test("intent: 员工 月薪 → query_salary", () => {
   assert.equal(r.intent, "query_salary");
 });
 
+test("intent: 员工 每期薪资 → query_salary", () => {
+  const r = parseIntent("我的每期薪资是多少", { role: "employee" });
+  assert.equal(r.intent, "query_salary");
+});
+
+test("intent: employee 'salary per period' → query_salary", () => {
+  const r = parseIntent("What is my salary per period?", { role: "employee" });
+  assert.equal(r.intent, "query_salary");
+});
+
 test("intent: 员工 claimable → query_claimable（优先于 salary）", () => {
   const r = parseIntent("How much salary can I claim now?", { role: "employee" });
   assert.equal(r.intent, "query_claimable");

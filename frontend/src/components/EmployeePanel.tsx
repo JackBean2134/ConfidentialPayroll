@@ -57,7 +57,7 @@ export default function EmployeePanel({ ctx, account, log, onChainChanged }: Pro
   const [claimNote, setClaimNote] = useState<{ ok: boolean; text: string } | null>(null);
 
   const LABEL: Record<Field, string> = {
-    salary: pick(lang, "月薪", "Salary"),
+    salary: pick(lang, "每期薪资", "Per-period salary"),
     claimable: pick(lang, "待领工资", "Claimable"),
     withdrawn: pick(lang, "已领累计", "Withdrawn"),
   };
@@ -253,7 +253,7 @@ export default function EmployeePanel({ ctx, account, log, onChainChanged }: Pro
       log(
         pick(
           lang,
-          `已把 月薪/待领/已领 的当前句柄快照披露给 ${shortAddr(to)}（之后新产生的句柄需重新披露）`,
+          `已把 每期薪资/待领/已领 的当前句柄快照披露给 ${shortAddr(to)}（之后新产生的句柄需重新披露）`,
           `Disclosed the current salary / claimable / withdrawn handle snapshot to ${shortAddr(to)} (new handles need re-disclosure)`
         ),
         "ok"
@@ -306,10 +306,10 @@ export default function EmployeePanel({ ctx, account, log, onChainChanged }: Pro
       >
         <div className="tiles">
           <div className={tileCls(salary)}>
-            <div className="tile-label">{pick(lang, "月薪 Salary (cUSDC)", "Salary (cUSDC)")}</div>
+            <div className="tile-label">{pick(lang, "每期薪资 Salary (cUSDC)", "Salary per period (cUSDC)")}</div>
             <div className={valCls(salary)}>{salary ?? "••••"}</div>
             <button className="btn btn-violet btn-sm" onClick={() => onDecrypt("salary")} disabled={busy !== null || notEmployee}>
-              {btnBusy("decrypt-salary", <>{pick(lang, "🔓 解密月薪", "🔓 Decrypt")}</>, pick(lang, "解密中…", "Decrypting…"))}
+              {btnBusy("decrypt-salary", <>{pick(lang, "🔓 解密每期薪资", "🔓 Decrypt")}</>, pick(lang, "解密中…", "Decrypting…"))}
             </button>
           </div>
           <div className={tileCls(claimable)}>

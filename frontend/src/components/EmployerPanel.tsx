@@ -365,7 +365,7 @@ export default function EmployerPanel({ ctx, account, isOwner, info, log, onChai
   const onSetSalary = () =>
     withBusy("setSalary", async () => {
       const who = assertAddress(empAddr, pick(lang, "员工地址", "Employee address"));
-      const value = parseTokenAmount(salary, pick(lang, "月薪", "Salary"));
+      const value = parseTokenAmount(salary, pick(lang, "每期薪资", "Salary per period"));
       const { handle, proof } = await encryptAmount(value, salary.trim());
       const hash = await ctx.walletClient.writeContract({
         address: CONTRACT_ADDRESS,
@@ -379,8 +379,8 @@ export default function EmployerPanel({ ctx, account, isOwner, info, log, onChai
       log(
         pick(
           lang,
-          `已为 ${who} 设置加密月薪 ${salary.trim()} cUSDC（明文只出现在你和员工的解密结果里）`,
-          `Encrypted salary ${salary.trim()} cUSDC set for ${who} (plaintext only appears in your and the employee's decryption results)`
+          `已为 ${who} 设置加密每期薪资 ${salary.trim()} cUSDC（明文只出现在你和员工的解密结果里）`,
+          `Encrypted per-period salary ${salary.trim()} cUSDC set for ${who} (plaintext only appears in your and the employee's decryption results)`
         ),
         "ok"
       );
@@ -673,7 +673,7 @@ export default function EmployerPanel({ ctx, account, isOwner, info, log, onChai
 
       <Step
         n={3}
-        title={pick(lang, "设置员工月薪并发薪（支持批量）", "Set employee salaries & run payroll (batch supported)")}
+        title={pick(lang, "设置员工每期薪资并发薪（支持批量）", "Set per-period salaries & run payroll (batch supported)")}
         tag="setEmployeeSalary · paySalary · paySalaryBatch · publishLastPayResult"
         hint={pick(
           lang,
@@ -687,14 +687,14 @@ export default function EmployerPanel({ ctx, account, isOwner, info, log, onChai
         </div>
         <div className="row">
           <div className="input-wrap">
-            <span className="input-prefix">{pick(lang, "月薪", "Salary")}</span>
+            <span className="input-prefix">{pick(lang, "每期薪资", "Per period")}</span>
             <input
               className="input"
               value={salary}
               onChange={(e) => setSalary(e.target.value)}
               placeholder="3000"
               inputMode="decimal"
-              aria-label={pick(lang, "月薪 cUSDC", "Salary cUSDC")}
+              aria-label={pick(lang, "每期薪资 cUSDC", "Salary per period (cUSDC)")}
             />
             <span className="input-prefix">cUSDC</span>
           </div>

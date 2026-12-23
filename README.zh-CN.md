@@ -14,7 +14,7 @@
 |---|---|
 | 准备 cUSDC（`USDCMock.mint → approve → cUSDCMock.wrap → cUSDCMock.setOperator`） | Zama 官方 BSC 测试网 **ERC-7984 机密 USDC** `cUSDCMock` 与底层 `USDCMock` 1:1 包装；雇主授权 payroll 合约作为 operator 后，合约才能拉取 cUSDC |
 | 加密充值 `fund` | 合约调用 `cUSDCMock.confidentialTransferFrom(employer → payroll)` 真实转入 cUSDC，`_pool` 只记账「实际到账」的密文金额；池子是真实代币托管，不是计数器 |
-| 加密设薪 `setEmployeeSalary` | 雇主在浏览器本地把月薪加密成 `euint64` + ZK 证明，链上只保存句柄；雇主和该员工可解密 |
+| 加密设薪 `setEmployeeSalary` | 雇主在浏览器本地把**每期薪资**（一次发薪支付的金额，周薪 / 双周 / 月薪均可，见下文「发薪周期」）加密成 `euint64` + ZK 证明，链上只保存句柄；雇主和该员工可解密 |
 | 密文发薪 `paySalary` | 合约内 `FHE.ge(_pool, salary)` + `FHE.select` 密文比较：够则 `_pool -= paid` 并累加到员工 `claimable`（预留），不够则发加密 0 并把结果记到加密布尔 `lastPaySuccess`（仅雇主可解密），避免 `FHE.sub` 下溢 |
 | 批量发薪 `paySalaryBatch` | 一笔交易给多名员工发薪（每人独立 `ge + select`，`MAX_BATCH_SIZE = 10`） |
 | 员工领取 `claim` | 合约用 `cUSDCMock.confidentialTransfer(employee, amount)` **真实把 cUSDC 转给员工**，`withdrawn += sent`、`claimable` 句柄归零；无待领（句柄未初始化）时以 `NothingToClaim()` 拒绝，杜绝重复领取 |
@@ -85,7 +85,7 @@ npm run test:agent                  # 35 条 node --test（intents 19 · planner
 
 node agent/run-agent.mjs --summary
 node agent/run-agent.mjs "查看公开合规标志"
-node agent/run-agent.mjs "我的月薪是多少" --as employee
+node agent/run-agent.mjs "我的每期薪资是多少" --as employee
 node agent/run-agent.mjs "我待领多少" --as employee
 node agent/run-agent.mjs "pay the December salary for 0xB50E0D0f894dB6B20c535E745D49B3e377966930"   # → executePayroll
 node agent/run-agent.mjs "生成审计报告" --anchor        # → recordAuditReport(keccak256(markdown))
@@ -102,10 +102,33 @@ npm run bench:agent                      # 本地压测（加 `-- --onchain` 测
 连接钱包并切到 BSC Testnet，打开 `/employer`（或 `/employee`），**AI 薪资 Agent** 卡片在手动面板上方：
 
 - 雇主示例 chip：`为所有员工发工资` / `查看公开合规标志` / `生成审计报告`（英文：`Run payroll for all employees` / `Check compliance flags` / `Generate audit report`）；也可以直接输入带地址的一句话，例如 `pay 0xB50E0D0f894dB6B20c535E745D49B3e377966930`，整句指令会作为结算 `memo`（`NL: …`）上链。
-- 员工示例 chip：`我的月薪是多少` / `我待领多少钱` / `我这个月工资条`（英文：`What is my monthly salary?` / `How much can I claim?` / `Show my payslip`）。
+- 员工示例 chip：`我的每期薪资是多少` / `我待领多少钱` / `我的工资条`（英文：`What is my salary per period?` / `How much can I claim?` / `Show my payslip`）。
 - 对话流会显示：识别到的意图 + 置信度 + 语言、可折叠的**工具步骤**、合规表（是否已公开 / 最近发薪结果）、带 BscScan 链接的结算交易、报告预览与**锚定上链**按钮。
 - 超过 `maxBatch` 的批量会自动分批；每批之间读取 `nextAvailableAt()` 等待冷却，并在发送前校验每个地址都是已登记员工。
 - 员工门户的查询用**当前连接的钱包**向 relayer 申请解密（EIP-712 permit），Agent 只看得到调用者有权看的内容。
+
+## 💱 发薪周期 Pay cadence（salary = 每期薪资，不一定是月薪）
+
+`ConfidentialPayroll` 给每位员工只存一个加密的 `euint64`（`_salary[employee]`），它的含义是 **一次发薪（一个发薪周期）支付的金额，即「每期薪资」**。合约本身**没有任何日历逻辑**，也没有「本期是否已发过」的锁：每次 `paySalary` / `paySalaryBatch` 只做 `FHE.ge(_pool, salary)` + `FHE.select`，资金池足够就把 `salary` 从 `_pool` 预留进员工的 `claimable`。**发薪周期由链下触发方（雇主或 AI Agent）决定**：
+
+| 周期 | 怎么做 |
+|---|---|
+| **月薪** | 把 `salary` 设为月薪金额，每月触发一次（雇主点「发薪 paySalary」/ Agent「为所有员工发工资」，或用 cron 每月调用 Agent CLI）。3 分钟演示视频采用的就是这个口径（每期 3,000 cUSDC）。 |
+| **周薪** | 把 `salary` 设为周薪金额，每周触发一次（例如 cron 每周一调 `executePayroll`）。合约无需任何改动。 |
+| **双周薪 / 半月薪** | 同理：设好每期金额，每月触发两次。 |
+| **混合 cadence**（同一合约里月薪正式员工 + 周薪外包） | 按周期分批调用：每月 1 日 `paySalaryBatch(monthlyList)`，每周一 `paySalaryBatch(weeklyList)`（Agent 的 `executePayroll(employees, memo)` 同样支持分批）。 |
+
+**Agent 策略是唯一与时间相关的护栏。** `PayrollAgent` 有一个**全局** `cooldown`（任意两次 Agent 自动结算之间的最小间隔；`MAX_COOLDOWN = 7 days`，线上当前 15 秒），以及 `maxBatch` 和可选的 allowlist。它是安全节流阀，不是发薪日程：
+- cooldown 上限只有 7 天，而月薪的触发间隔约 30 天，所以即使把 cooldown 调到上限也不会挡住下一次月薪；线上维持 15 秒是为了给周薪 / 手动多批留出余地。
+- 同一合约存在多个 cadence 时，cooldown 要设小（如 15 秒 ~ 1 小时），避免月薪批次的时间锁挡住周薪批次；真正的日期由链下 cron 调度。
+- cooldown 是**全局**的（`lastRunAt`），不是每员工一份；`lastPaidAt[employee]` 只在 `executePayroll` 里记录备查，**未参与校验**。
+
+**当前链上刻意没有强制的东西（如实说明）：**
+- `ConfidentialPayroll` 里没有 per-employee 的 `payPeriod` /「本期已发」校验：雇主可以在同一周期内重复触发（Agent 路径受全局 cooldown 约束）。周期是运营约定，不是合约不变量。
+- `publishLastPayResult(employee)` 只反映**最近一次**发薪结果。
+- 审计报告里该字段只叫 `salary` / 每期薪资 —— 恒为每期口径。
+
+> Roadmap（未部署）：给合约加 `setPayPeriod(employee, seconds)` + `lastPaidAt` / `payPeriod` 校验即可把周期变成链上可强制执行；本次黑客松提交为了零风险保持 v1.2 合约不动，前端 / Agent / 文档统一改称 **「每期薪资 / Salary per period」**。
 
 ## 🏗 架构
 
@@ -278,10 +301,10 @@ npx wrangler deploy                      # 读取 wrangler.jsonc，把 ./out 作
 
 ## 🧪 演示流程（3 个钱包轮流切换）
 
-0. **AI Agent（任意钱包，或 CLI）**：`/employer` 上的 **AI 薪资 Agent** 卡片接受自然语言 —— 「查看公开合规标志」→ 来自 `PayrollAgent.complianceFlags` 的合规表；「为所有员工发工资」或 `pay 0xB50E…6930 …` → `executePayroll` → 一条带 BscScan 链接的结算记录；「生成审计报告」→ Markdown 报告 +「锚定上链」→ `recordAuditReport`。`/employee` 的同一张卡片用员工钱包的解密许可回答「我的月薪是多少 / 我待领多少钱」。
+0. **AI Agent（任意钱包，或 CLI）**：`/employer` 上的 **AI 薪资 Agent** 卡片接受自然语言 —— 「查看公开合规标志」→ 来自 `PayrollAgent.complianceFlags` 的合规表；「为所有员工发工资」或 `pay 0xB50E…6930 …` → `executePayroll` → 一条带 BscScan 链接的结算记录；「生成审计报告」→ Markdown 报告 +「锚定上链」→ `recordAuditReport`。`/employee` 的同一张卡片用员工钱包的解密许可回答「我的每期薪资是多少 / 我待领多少钱」。
 1. **雇主**（`.env` 的 `PRIVATE_KEY` → `0x53e5…b746`）：连接钱包并切到 BSC Testnet → 第 1 步「① 准备 20000 cUSDC 并授权 payroll」（自动按需执行 USDCMock.mint → approve → cUSDCMock.wrap → cUSDCMock.setOperator）→ 可点「解密我的 cUSDC 余额」→ 第 2 步「加密并充值 10000」→ 可点「解密未分配资金池 / 解密合约实际托管余额 tokenBalance()」→ 第 3 步加密设薪 3000 →「发薪 paySalary」→ 可点「公开本次发薪标志」（**这就是 Agent 能读到的合规标志**）→ 第 4 步「设置审计员」→「把资金池披露给审计员」。
-2. **员工**（`EMPLOYEE_PRIVATE_KEY` → `0xedda…5d44`）：解密查看月薪 / 待领 / 已领累计 / 钱包 cUSDC 余额 →「把当前薪资快照披露给对方」→「领取全部待领工资」（合约真实转入 cUSDC，可再点「解密钱包余额」验证）→ 再点一次 claim 会被合约以 `NothingToClaim()` 拒绝。
-3. **审计员**（`AUDITOR_PRIVATE_KEY` → `0x227a…B67b`）：披露前解密员工薪资会被 relayer 以 ACL 未授权拒绝（`NotEntitled`）；披露后可解密月薪快照与资金池。
+2. **员工**（`EMPLOYEE_PRIVATE_KEY` → `0xedda…5d44`）：解密查看每期薪资 / 待领 / 已领累计 / 钱包 cUSDC 余额 →「把当前薪资快照披露给对方」→「领取全部待领工资」（合约真实转入 cUSDC，可再点「解密钱包余额」验证）→ 再点一次 claim 会被合约以 `NothingToClaim()` 拒绝。
+3. **审计员**（`AUDITOR_PRIVATE_KEY` → `0x227a…B67b`）：披露前解密员工薪资会被 relayer 以 ACL 未授权拒绝（`NotEntitled`）；披露后可解密每期薪资快照与资金池。
 
 ## 🔒 隐私模型
 
@@ -309,8 +332,11 @@ A：`fund()` 内部调用 `cUSDCMock.confidentialTransferFrom(employer → payro
 **Q：发薪后员工钱包为什么还没收到 cUSDC？**
 A：`paySalary` 只是把金额从 `_pool` **预留**到员工的 `claimable`（链上 `lastPaySuccess=true`、`claimable` 增加），合约仍托管这些 cUSDC；员工自己调用 `claim()` 时合约才用 `cUSDCMock.confidentialTransfer` 把 cUSDC 真实转给员工。这样员工不领时资金仍在合约账上，且能保证「池子不足不发薪」。
 
-**Q：员工 claim 之后「已领累计」怎么是 6000，明明月薪只有 3000？**
-A：`withdrawn`（已领累计）是**历次 `claim()` 的累加值**，不是单次领取额。「待领 `claimable`」才是本次可领金额，`claim()` 之后归零。前端会先解密「本次待领」并明确显示「本次领取 = X；已领累计 = Y（历次累加）」。
+**Q：合约只支持月薪吗？每周发薪的公司怎么用？**
+A：不是。`salary` 是**每期薪资**（一次发薪支付的金额），合约没有任何日历 / 月份逻辑。周薪、双周薪、半月薪、月薪都用同一套 `setEmployeeSalary` + 发薪流程，区别只是金额和由谁触发（雇主手动或 Agent 自动结算）；混合周期按周期分批调用即可。完整说明（含 Agent cooldown 语义与链上未强制项的如实说明）见上文「发薪周期」。
+
+**Q：员工 claim 之后「已领累计」怎么是 6000，明明每期薪资只有 3000？**
+A：`withdrawn`（已领累计）是**历次 `claim()` 的累加值**，不是单次领取额（例如两次发薪周期各 3,000）。「待领 `claimable`」才是本次可领金额，`claim()` 之后归零。前端会先解密「本次待领」并明确显示「本次领取 = X；已领累计 = Y（历次累加）」。
 
 **Q：重复调用 claim 会怎样？**
 A：合约 v1.2 在 `claim()` 开头检查 `claimable` 句柄是否已初始化，未初始化（从未发薪或已经领过，句柄归零）时直接 `revert NothingToClaim()`。e2e 第 6 步已验证第二次 claim 被拒且余额没有多一分钱。

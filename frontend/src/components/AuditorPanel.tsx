@@ -47,7 +47,7 @@ export default function AuditorPanel({ ctx, isAuditor, log }: Props) {
   const [pool, setPool] = useState<string | null>(null);
 
   const LABEL: Record<Field, string> = {
-    salary: pick(lang, "月薪", "Salary"),
+    salary: pick(lang, "每期薪资", "Per-period salary"),
     claimable: pick(lang, "待领工资", "Claimable"),
     withdrawn: pick(lang, "已领累计", "Withdrawn"),
   };
@@ -172,12 +172,12 @@ export default function AuditorPanel({ ctx, isAuditor, log }: Props) {
             {busy === "emp" && <span className="spin" />}
             {busy === "emp"
               ? pick(lang, "解密中…", "Decrypting…")
-              : pick(lang, "🔓 解密 月薪 / 待领 / 已领", "🔓 Decrypt salary / claimable / withdrawn")}
+              : pick(lang, "🔓 解密 每期薪资 / 待领 / 已领", "🔓 Decrypt salary / claimable / withdrawn")}
           </button>
         </div>
         <div className="tiles">
           <div className={tileCls(salary)}>
-            <div className="tile-label">{pick(lang, "月薪 Salary (cUSDC)", "Salary (cUSDC)")}</div>
+            <div className="tile-label">{pick(lang, "每期薪资 Salary (cUSDC)", "Salary per period (cUSDC)")}</div>
             <div className={valCls(salary)}>{salary ?? "••••"}</div>
           </div>
           <div className={tileCls(claimable)}>
