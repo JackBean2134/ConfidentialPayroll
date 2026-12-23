@@ -2,6 +2,8 @@
 
 > **BNB Chain Privacy Hackathon · Zama 赛道（Confidential Onchain Finance）** 参赛项目
 >
+> **在线体验（公网 demo）：** <https://confidential-payroll.jackbean2134.workers.dev>（Cloudflare Workers，托管 `frontend/` 的静态导出）
+>
 > 用全同态加密（FHE）把「工资 / 资金池 / 待领余额 / 已领累计」全部加密上链，**用真实 ERC-7984 机密代币 cUSDCMock 结算**：链上只存密文句柄，只有被 ACL 授权的人才能解密明文；员工还能把当前薪资快照「选择性披露」给审计员或放贷方。
 
 ## ✨ 功能亮点（合约 v1.1）
@@ -41,7 +43,7 @@
 | `test/mocks/MockConfidentialToken.sol` | 单测用的最小 ERC-7984 模拟代币（镜像 OZ ERC7984 的转账/ACL 语义） |
 | `script/Deploy.s.sol` | 部署脚本（构造函数传入 cUSDCMock 地址，可用 `CUSDCMOCK_ADDRESS` 覆盖） |
 | `e2e/confidential-e2e.mjs` | 链上真实加密交互端到端脚本（mint→wrap→operator→充值→设薪→发薪→披露→领取→二次领取被拒→批量发薪） |
-| `frontend/` | Next.js 15 App Router + TypeScript + viem + `@zama-fhe/sdk` 前端 |
+| `frontend/` | Next.js 15 App Router + TypeScript + viem + `@zama-fhe/sdk` 前端；静态导出（`output: "export"`）通过 `frontend/wrangler.jsonc` 部署在 Cloudflare Workers |
 | `DEPLOYMENTS.md` | BSC 测试网部署记录 + e2e 交易哈希表 |
 
 ## 📡 已部署（BSC 测试网 chainId 97）
@@ -87,16 +89,26 @@ NODE_USE_ENV_PROXY=1 npm run e2e
 > Node 原生 fetch 不读 `HTTP_PROXY`，必须加 `NODE_USE_ENV_PROXY=1` 才会走代理（本机 WSL mirrored 网络下为宿主机 `127.0.0.1:7890`）。
 > 脚本按「全新合约初始状态」编写；当前线上合约已经有数据，直接重跑会在第 1 步断言失败，需要重新部署一份新合约（`CONTRACT_ADDRESS` 改到 `.env`）或调整断言。
 
-### 4) 前端
+### 4) 前端（静态导出）
 ```bash
 cd ~/zama-payroll/frontend
 npm install
-npm run build
-npm run start -- -p 3080 -H 0.0.0.0     # 或 npm run dev -- -p 3080
+npm run build                            # 静态导出到 frontend/out/
+python3 -m http.server 3080 -d out       # 或 npx serve out -l 3080
 ```
-打开 <http://localhost:3080>（Windows 浏览器可直接访问）。
+打开 <http://localhost:3080>。（`next.config.ts` 设置了 `output: "export"`，因为所有页面都是客户端组件；不再使用 `next start`。）
 
-> 端口说明：本机 3000 / 3010 端口会被系统占用（`EADDRINUSE`），建议用 `3080`。
+### 5) 部署到 Cloudflare Workers（静态资源）
+```bash
+cd ~/zama-payroll/frontend
+npx wrangler login                       # 只需一次
+npm run build
+npx wrangler deploy                      # 读取 wrangler.jsonc，把 ./out 作为 Workers 静态资源上传
+# → https://confidential-payroll.jackbean2134.workers.dev
+```
+`wrangler.jsonc` 定义了名为 `confidential-payroll` 的 worker，`assets.directory = ./out`、`html_handling = auto-trailing-slash`（因此 `/employer` 直接命中 `employer.html`）。换到自己的 Cloudflare 账号部署时改 `name` 即可（也可绑定自定义域名）。
+
+> 国内访问提示：`*.workers.dev` 在国内通常需要代理才能打开；如果面向国内观众，建议在 Cloudflare 绑定自定义域名。
 
 ## 🧪 演示流程（3 个钱包轮流切换）
 

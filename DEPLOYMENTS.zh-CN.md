@@ -76,3 +76,18 @@
 - 金额输入统一用人类可读 cUSDC（最多 6 位小数），前端 `parseTokenAmount` × 10^6 后加密；解密结果显示 `formatTokenAmount` 格式化
 - 钱包：`window.ethereum`（EIP-1193）+ viem `custom` transport；自动提示切换/添加 BSC 测试网（chainId 97）
 - 页面路由：`/`（落地页）、`/employer`、`/employee`、`/auditor`（链上角色校验 + personal_sign 签名门禁，不符显示 403 不渲染面板）
+## 公网托管 —— Cloudflare Workers（静态资源）
+
+| 项目 | 值 |
+|---|---|
+| 公网地址 | https://confidential-payroll.jackbean2134.workers.dev |
+| Worker 名称 | `confidential-payroll`（`frontend/wrangler.jsonc`） |
+| 账号 | Lystjack@gmail.com's Account（`2f29bc1c3b4b71fe4587b69efc0f3ffb`） |
+| 版本 ID | `f2656485-1d07-4f8f-b483-d83cffedb398` |
+| 构建 | `next build` 开启 `output: "export"` → `frontend/out/`（12 MB，44 个文件；`/`、`/employer`、`/employee`、`/auditor` 预渲染，首屏 JS 379 kB） |
+| 部署命令 | `cd frontend && npm run build && npx wrangler deploy`（wrangler 4.177.0，OAuth 登录） |
+| 路由验证 | `/` 200 · `/employer` 200 · `/employee` 200 · `/auditor` 200 · `/nope` 404 · `/_next/static/chunks/*.js` 200 |
+
+- `wrangler.jsonc`：`assets.directory = ./out`、`html_handling = auto-trailing-slash`（`/employer` 直接命中 `employer.html`）、`not_found_handling = 404-page`。
+- `next.config.ts`：`output: "export"`、`images.unoptimized = true`（所有页面都是客户端组件，不需要服务端运行时）。
+- 提示：`*.workers.dev` 在中国大陆通常需要代理才能访问；面向国内可绑定自定义域名。

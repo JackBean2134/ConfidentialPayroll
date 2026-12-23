@@ -76,3 +76,18 @@ Conclusion: v1.1 completes real ERC-7984 settlement on BSC Testnet — `USDCMock
 - Amount inputs use human-readable cUSDC (max 6 decimals), encrypted after `parseTokenAmount` × 10⁶; decrypted values are rendered via `formatTokenAmount`
 - Wallet: `window.ethereum` (EIP-1193) + viem `custom` transport; prompts to switch/add BSC Testnet (chainId 97)
 - Routes: `/` (landing), `/employer`, `/employee`, `/auditor` (on-chain role check + `personal_sign` gate; a mismatch renders 403 and no panel)
+## Hosting — Cloudflare Workers (static assets)
+
+| Item | Value |
+|---|---|
+| Public URL | https://confidential-payroll.jackbean2134.workers.dev |
+| Worker name | `confidential-payroll` (`frontend/wrangler.jsonc`) |
+| Account | Lystjack@gmail.com's Account (`2f29bc1c3b4b71fe4587b69efc0f3ffb`) |
+| Version ID | `f2656485-1d07-4f8f-b483-d83cffedb398` |
+| Build | `next build` with `output: "export"` → `frontend/out/` (12 MB, 44 files; `/`, `/employer`, `/employee`, `/auditor` prerendered, 379 kB first-load JS) |
+| Deploy | `cd frontend && npm run build && npx wrangler deploy` (wrangler 4.177.0, OAuth login) |
+| Routes verified | `/` 200 · `/employer` 200 · `/employee` 200 · `/auditor` 200 · `/nope` 404 · `/_next/static/chunks/*.js` 200 |
+
+- `wrangler.jsonc`: `assets.directory = ./out`, `html_handling = auto-trailing-slash` (so `/employer` → `employer.html`), `not_found_handling = 404-page`.
+- `next.config.ts`: `output: "export"`, `images.unoptimized = true` (all pages are client components — no server runtime needed).
+- Note: `*.workers.dev` is generally unreachable from mainland China without a proxy; bind a custom domain in Cloudflare if needed.

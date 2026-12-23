@@ -21,3 +21,7 @@ frontend/next-env.d.ts
 
 # Foundry broadcast 锁文件
 broadcast/**/*.lock
+
+# Cloudflare wrangler 本地状态
+.wrangler/
+frontend/.wrangler/

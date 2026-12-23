@@ -4,6 +4,8 @@
 >
 > A privacy-preserving payroll dApp on BNB Smart Chain Testnet. Salaries, the funding pool, claimable balances and cumulative withdrawals are all stored **encrypted on-chain** as FHE ciphertext handles (`euint64` / `ebool`), settled in the **real ERC-7984 confidential token `cUSDCMock`**. Only parties authorized through the FHE ACL can decrypt a value, and an employee can **selectively disclose** a snapshot of their salary to an auditor or lender.
 
+**Live demo:** <https://confidential-payroll.jackbean2134.workers.dev> (Cloudflare Workers, static export of `frontend/`)
+
 **Live contract (BSC Testnet):** [`0xFE951C7f57f16425981be6E72872215ef5c50ca9`](https://testnet.bscscan.com/address/0xFE951C7f57f16425981be6E72872215ef5c50ca9)
 **Settlement token:** Zama's official `cUSDCMock` (ERC-7984) [`0xbD875FBC6048461f703691793049Da082CeF9e78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78)
 
@@ -48,7 +50,7 @@ User wallet (MetaMask, BSC Testnet 97)
 | `test/mocks/MockConfidentialToken.sol` | Minimal ERC-7984 mock token for unit tests (mirrors OZ ERC7984 transfer/ACL semantics) |
 | `script/Deploy.s.sol` | Deploy script — constructor takes the cUSDCMock address (overridable via `CUSDCMOCK_ADDRESS`) |
 | `e2e/confidential-e2e.mjs` | Live on-chain encrypted end-to-end run (mint → wrap → operator → fund → set salary → pay → disclose → claim → second claim rejected → batch pay) |
-| `frontend/` | Next.js 15 App Router + TypeScript + viem + `@zama-fhe/sdk` |
+| `frontend/` | Next.js 15 App Router + TypeScript + viem + `@zama-fhe/sdk`; static export (`output: "export"`) deployed to Cloudflare Workers via `frontend/wrangler.jsonc` |
 | `DEPLOYMENTS.md` | Deployment record on BSC Testnet + e2e transaction hash table (EN) / [`DEPLOYMENTS.zh-CN.md`](./DEPLOYMENTS.zh-CN.md) (中文) |
 
 ## 📡 Deployment (BSC Testnet, chainId 97)
@@ -94,16 +96,26 @@ NODE_USE_ENV_PROXY=1 npm run e2e
 > Node's built-in fetch ignores `HTTP_PROXY`; set `NODE_USE_ENV_PROXY=1` (this machine's WSL mirrored networking reaches the host proxy at `127.0.0.1:7890`).
 > The script assumes a **fresh** contract. The deployed contract already holds state, so rerunning it against it fails the first assertion — deploy a new contract (update `CONTRACT_ADDRESS` in `.env`) or adjust the assertions.
 
-### 4) Frontend
+### 4) Frontend (static export)
 ```bash
 cd zama-payroll/frontend
 npm install
-npm run build
-npm run start -- -p 3080 -H 0.0.0.0     # or: npm run dev -- -p 3080
+npm run build                           # static export → frontend/out/
+python3 -m http.server 3080 -d out      # or: npx serve out -l 3080
 ```
-Open <http://localhost:3080>.
+Open <http://localhost:3080>. (`next start` is not used: `next.config.ts` sets `output: "export"`, since every page is a client component.)
 
-> Port note: 3000 / 3010 are occupied on this machine (`EADDRINUSE`); 3080 works.
+### 5) Deploy to Cloudflare Workers (static assets)
+```bash
+cd zama-payroll/frontend
+npx wrangler login                      # once
+npm run build
+npx wrangler deploy                     # uses wrangler.jsonc, uploads ./out as Workers static assets
+# → https://confidential-payroll.jackbean2134.workers.dev
+```
+`wrangler.jsonc` defines the worker `confidential-payroll` with `assets.directory = ./out` and `html_handling = auto-trailing-slash` (so `/employer` serves `employer.html`). If you deploy under your own Cloudflare account, change `name` (and optionally add a custom domain route).
+
+> Mainland China note: `*.workers.dev` is often unreachable without a proxy; bind a custom domain in Cloudflare if you need direct access from there.
 
 ## 🧪 Walkthrough (switch between 3 wallets)
 
