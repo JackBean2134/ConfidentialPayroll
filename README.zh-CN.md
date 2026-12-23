@@ -4,6 +4,10 @@
 >
 > **在线体验（公网 demo）：** <https://confidential-payroll.jackbean2134.workers.dev>（Cloudflare Workers，托管 `frontend/` 的静态导出）
 >
+> **3 分钟演示视频：** <https://youtu.be/FUwoWsgkK90> · **X 线程：** <https://x.com/JackLyst40970/status/2135685457388384574>
+>
+> **HackQuest 提交：** BNB Privacy Hackathon — Zama 赛道（Confidential Onchain Finance），已于 2026-12-23 提交。
+>
 > 用全同态加密（FHE）把「工资 / 资金池 / 待领余额 / 已领累计」全部加密上链，**用真实 ERC-7984 机密代币 cUSDCMock 结算**：链上只存密文句柄，只有被 ACL 授权的人才能解密明文；员工还能把当前薪资快照「选择性披露」给审计员或放贷方。
 >
 > **v1.2（当前线上版本）新增 AI Agent 层：** 链上策略网关 `PayrollAgent` + 自然语言 Agent（`agent/`）与页面内 Agent 面板 —— **自动读取公开合规标志、用自然语言触发批量发薪、生成自然语言审计报告（哈希锚定上链）、员工用自然语言查询自己的密文薪资**。
@@ -320,6 +324,44 @@ npx wrangler deploy                      # 读取 wrangler.jsonc，把 ./out 作
 - **用户解密**：前端向 Zama relayer 发送 EIP-712 permit + 句柄，relayer 校验 ACL 通过后返回明文（链下操作，不发交易）。
 - **披露是快照式**：`discloseTo` / `disclosePoolToAuditor` 只授权「当时的句柄」；之后再发薪、领取、充值产生的新句柄需要重新披露。
 - **测试身份私钥**仅用于测试网演示，放在 `.env`（已 gitignore，勿提交）。
+
+### 隐私矩阵 —— 哪些数据加密、谁能解密
+
+| 数据 | 链上形式 | 是否加密 | 谁可以解密 |
+|---|---|---|---|
+| 每期薪资 `_salary[employee]` | `euint64` 句柄 | **是** | 合约逻辑、雇主、员工 |
+| 资金池 `_pool` | `euint64` 句柄 | **是** | 合约、雇主；审计员仅在 `disclosePoolToAuditor` 后可解密 |
+| 待领 `_claimable[employee]` | `euint64` 句柄 | **是** | 合约、员工、雇主；对方仅在员工调用 `discloseTo` 后可解密 |
+| 已领累计 `_withdrawn[employee]` | `euint64` 句柄 | **是** | 合约、员工；对方仅在 `discloseTo` 后可解密 |
+| 最近发薪结果 `_lastPaySuccess[employee]` | `ebool` 句柄 | 默认**是** | 合约、雇主；只有雇主调用 `publishLastPayResult` 后才对公众可见 |
+| cUSDC 钱包/合约余额与转账金额 | ERC-7984 加密状态 | **是** | 代币持有人通过 Zama relayer 的 ACL 解密；仅 ACL 授权方可解密 |
+| 员工名册 / 钱包地址 | `address[]` | 否（公开） | 任何人 |
+| Agent 策略、结算记录、报告哈希/URI、executor 地址 | 明文 event / getter | 否（设计上公开） | 任何人 |
+| 已披露的薪资/已领快照 | 同一密文句柄 + 扩展 ACL | 仍是密文，只是访问权限扩大 | 指定的审计员/放贷方及其他已授权方；**链上无法撤回已披露的旧快照** |
+| 充值 / 授权 / 发薪 / 领取交易 | 交易元数据 | 否（公开） | 任何人（发送者、gas 支付者、时间戳、调用类型） |
+
+### 威胁模型与已知限制（如实版）
+
+- **外部观察者 / 链上分析者**：能看到钱包地址、员工名册、时间戳、批次大小和调用类型，但无法解密薪资、资金池、待领和已领金额。
+- **AI Agent executor 热钱包**：不在任何 FHE ACL 中。即使密钥泄露，攻击者也只能在策略范围内调用 `executePayroll`（已登记员工、`maxBatch`、冷却时间、且资金池有钱）或锚定报告哈希；不能改薪资、不能领取、不能解除 Agent 暂停、不能解密。雇主可用 `setPolicy(maxBatch, cooldown, true)` 暂停 Agent 结算，并用 `setExecutor` / `setAgent(agent, false)` 撤销。
+- **员工**：只能解密自己的数据，并可选择把快照披露给他人；领取金额不能超过 `claimable`，重复领取会以 `NothingToClaim()` 回滚。
+- **审计员 / 放贷方**：只能解密明确披露给自己的快照；之后的发薪/领取/充值会产生新句柄，需要重新披露。旧快照无法在链上撤销授权。
+- **雇主（管理员）**：负责设薪、充值、发薪、设置审计员和 Agent 策略，是需要信任的 admin。合约目前是单一雇主管理员，**没有全局暂停，也没有升级机制**（已列为主网缺口）。
+- **Relayer / Zama 门限 KMS**：用户解密依赖 Zama Protocol 的解密服务；应用后端不保存任何明文薪资。本演示信任 Zama relayer 与 BSC 测试网。
+- **元数据泄露**：即使金额加密，交易时间/频率、员工名册和公开合规标志仍可能暴露人数和发薪节奏；生产设计应固定批次、定时发薪并尽量减少链上元数据。
+
+### 主网就绪度（Mainnet readiness）
+
+**已具备：** BSC 测试网真实部署、真实 ERC-7984 `cUSDCMock` 转账、Cloudflare 静态前端、48 个 Foundry 测试（31 薪资 + 16 Agent + 1 脚手架）、37 个 Agent 测试、已压测的 Agent 结算（7 笔自动结算、3 份链上锚定审计报告、单笔约 570k gas / 约 2.1s 延迟）、中英文文档、3 分钟演示视频和 X 线程。
+
+**上真钱之前还缺（Roadmap）：**
+1. **审计与加固** —— 对 FHEVM 合约与 Agent 策略做外部审计；正式威胁模型评审；为批量/大额场景补 fuzz 与不变量测试。
+2. **生产代币** —— 把 `USDCMock` / `cUSDCMock` 测试币换成生产级 ERC-7984 机密稳定币，并确认主网地址与流动性/出入金通道。
+3. **密钥管理与治理** —— 雇主与 Agent 私钥迁到多签 / HSM / KMS；增加角色分离、两步管理员转移和核心合约的应急暂停方案。
+4. **隐私加固** —— 降低元数据泄露（固定批次大小、定时发薪、减少不必要的公开标志），并明确合规边界与披露策略。
+5. **运维与体验** —— 发薪事件索引、监控告警、员工入离职流程、法币报表、更清晰的错误提示和移动端流程。
+
+**主网上线路径：** 审计修复 → 在生产代币的 BSC 测试网做 staging → 白名单雇主限额试点 → 多签 + 监控下的主网 beta → 放量。
 
 ## ❓ FAQ / 常见疑问
 

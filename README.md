@@ -8,6 +8,9 @@
 
 **Live demo:** <https://confidential-payroll.jackbean2134.workers.dev> (Cloudflare Workers, static export of `frontend/`)
 
+**3-min demo video:** <https://youtu.be/FUwoWsgkK90> · **X thread:** <https://x.com/JackLyst40970/status/2135685457388384574>
+**HackQuest submission:** BNB Privacy Hackathon — Zama track (Confidential Onchain Finance), submitted 2026-12-23.
+
 **Live contracts (BSC Testnet, chainId 97):**
 [`ConfidentialPayroll v1.2 · 0xe0387af326B30204e280f8EAc35337E0878E491d`](https://testnet.bscscan.com/address/0xe0387af326B30204e280f8EAc35337E0878E491d) ·
 [`PayrollAgent · 0x5345e8082E50081D023661212fA24f2142e71cAd`](https://testnet.bscscan.com/address/0x5345e8082E50081D023661212fA24f2142e71cAd)
@@ -328,6 +331,44 @@ npx wrangler deploy                     # uses wrangler.jsonc, uploads ./out as 
 - **User decryption:** the frontend sends an EIP-712 permit + handle to the Zama relayer; the relayer checks the ACL and returns the plaintext (off-chain, no transaction).
 - **Snapshots, not subscriptions:** `discloseTo` / `disclosePoolToAuditor` grant access only to the handles that exist at that moment; new handles created by later pay / claim / fund operations must be disclosed again.
 - **Test keys** are only used for testnet demos and live in `.env` (gitignored — never commit it).
+
+### Privacy matrix — what stays encrypted & who can decrypt
+
+| Data | On-chain form | Encrypted? | Who can decrypt |
+|---|---|---|---|
+| Per-period salary `_salary[employee]` | `euint64` handle | **Yes** | contract logic, employer, employee |
+| Payroll pool `_pool` | `euint64` handle | **Yes** | contract, employer; auditor only after `disclosePoolToAuditor` |
+| Claimable `_claimable[employee]` | `euint64` handle | **Yes** | contract, employee, employer; a counterparty only after the employee calls `discloseTo` |
+| Cumulative withdrawn `_withdrawn[employee]` | `euint64` handle | **Yes** | contract, employee; a counterparty only after `discloseTo` |
+| Last pay success `_lastPaySuccess[employee]` | `ebool` handle | **Yes** by default | contract, employer; **public** only after `publishLastPayResult` |
+| cUSDC wallet/contract balances & transfer amounts | ERC-7984 encrypted state | **Yes** | token holder via Zama relayer ACL; ACL-authorized parties only |
+| Employee roster / wallet addresses | `address[]` | No (public) | anyone |
+| Agent policy, settlements, report hashes/URIs, executor address | plaintext events/getters | No (public by design) | anyone |
+| Disclosed salary/withdrawn snapshot | same ciphertext handles + ACL to counterparty | Still ciphertext; access expanded | designated auditor/lender + previously authorized parties; **cannot be un-disclosed later** |
+| Funding / approve / payroll / claim transactions | tx metadata | No (public) | anyone (sender, gas payer, timestamp, call type) |
+
+### Threat model & known limitations (honest version)
+
+- **Outsider / chain analyst:** sees wallet addresses, roster, timestamps, batch sizes and call types, but cannot decrypt salary, pool, claimable or withdrawn amounts.
+- **AI agent executor (hot key):** not in any FHE ACL. Even if the key leaks, the attacker can only call `executePayroll` within policy (registered employees, `maxBatch`, cooldown, funded pool) or anchor a report hash — cannot change salaries, claim, unpause the agent or decrypt. The employer can pause agent settlements via `setPolicy(maxBatch, cooldown, true)` and revoke with `setExecutor` / `setAgent(agent, false)`.
+- **Employee:** can decrypt only their own values and choose to disclose a snapshot; cannot claim more than `claimable`, and a second claim reverts `NothingToClaim()`.
+- **Auditor / lender:** can decrypt only the snapshots explicitly disclosed to them; later pay/claim/fund operations create new handles that must be disclosed again. Existing snapshots cannot be revoked on-chain.
+- **Employer (admin):** trusted for salary setup, funding, paying, setting auditor and agent policy. The contract has a single employer admin, **no global pause and no upgrade mechanism** (documented as a mainnet gap).
+- **Relayer / Zama threshold KMS:** user decryption relies on Zama Protocol's decryption service; the app stores no plaintext salary on any backend. This demo trusts the Zama relayer and BSC testnet.
+- **Metadata leakage:** transaction timing/frequency, employee roster and public compliance flags can reveal headcount and payroll schedule even though amounts are encrypted. Production design should batch runs and minimise on-chain metadata.
+
+### Mainnet readiness
+
+**Already in place:** live BSC Testnet deployment, real ERC-7984 `cUSDCMock` transfers, Cloudflare-hosted static frontend, 48 Foundry tests (31 payroll + 16 agent + 1 scaffold), 37 Agent tests, benchmarked Agent settlements (7 automated settlements, 3 anchored audit reports, ~570k gas / ~2.1s latency per settlement), bilingual docs, 3-minute demo video and X thread.
+
+**Gaps before real money (roadmap):**
+1. **Audit & hardening** — external audit of FHEVM contracts and agent policy; formal threat model review; fuzz/invariant tests for batch and large-value cases.
+2. **Production token** — replace `USDCMock` / `cUSDCMock` test token with a production ERC-7984 confidential stablecoin; verify mainnet addresses and liquidity/off-ramp.
+3. **Key management & governance** — move employer and agent keys into multisig / HSM / KMS; add role separation, two-step admin transfer and an emergency pause plan for the core contract.
+4. **Privacy hardening** — reduce metadata leakage (fixed batch sizes, scheduled runs, avoid unnecessary public flags), document compliance boundaries and disclosure policy.
+5. **Ops & UX** — payroll event indexer, monitoring/alerts, employee onboarding/offboarding, fiat reporting, clearer errors and mobile flows.
+
+**Mainnet path:** audit fixes → staging on BSC Testnet with production token → capped pilot with allowlisted employers → mainnet beta behind multisig + monitoring → scale.
 
 ## ❓ FAQ
 
