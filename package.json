@@ -1,0 +1,15 @@
+{
+  "name": "zama-payroll",
+  "private": true,
+  "dependencies": {
+    "@fhevm/forge": "^0.14.2",
+    "@fhevm/solidity": "^0.14.9",
+    "@zama-fhe/sdk": "^3.10.0",
+    "encrypted-types": "^0.0.4",
+    "forge-std": "git+https://github.com/foundry-rs/forge-std.git#v1.11.0",
+    "viem": "^2.58.15"
+  },
+  "scripts": {
+    "e2e": "NODE_USE_ENV_PROXY=1 node e2e/confidential-e2e.mjs"
+  }
+}
